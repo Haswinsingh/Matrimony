@@ -1,0 +1,198 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isActiveUser() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.accountStatus == 'ACTIVE';
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.role == 'ADMIN'
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+    }
+
+    function isApprovedMember() {
+      return isActiveUser()
+        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.status == 'APPROVED';
+    }
+
+    // Users: created exclusively via initializeMemberAccount Cloud Function;
+    // owners may only update non-privileged display/preference fields while ACTIVE.
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if false;
+      allow update: if isAdmin() || (
+        isOwner(uid)
+        && isActiveUser()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['displayName', 'preferredLanguage', 'fcmTokens', 'updatedAt'])
+      );
+      allow delete: if false;
+    }
+
+    // Searchable Profiles: approved & discoverable only for active approved peers; owner/admin allowed
+    match /profiles/{uid} {
+      allow read: if isOwner(uid)
+        || isAdmin()
+        || (isApprovedMember() && resource.data.status == 'APPROVED' && resource.data.isDiscoverable == true);
+
+      allow create: if isOwner(uid)
+        && isActiveUser()
+        && request.resource.data.uid == uid
+        && request.resource.data.role in ['BRIDE', 'GROOM']
+        && request.resource.data.status in ['DRAFT', 'PENDING_PAYMENT']
+        && request.resource.data.isDiscoverable == false
+        && request.resource.data.isVerified == false
+        && request.resource.data.paymentStatus == 'UNPAID'
+        && request.resource.data.matrimonyId == null;
+
+      allow update: if isAdmin() || (
+        isOwner(uid)
+        && isActiveUser()
+        && resource.data.status != 'SUSPENDED'
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.matrimonyId == resource.data.matrimonyId
+        && request.resource.data.isVerified == resource.data.isVerified
+        && request.resource.data.paymentStatus == resource.data.paymentStatus
+        && request.resource.data.approvedAt == resource.data.approvedAt
+        && request.resource.data.approvedBy == resource.data.approvedBy
+        && (resource.data.status == 'APPROVED' || request.resource.data.isDiscoverable == false)
+        && !(request.resource.data.status in ['APPROVED', 'PENDING_APPROVAL', 'SUSPENDED'])
+      );
+      allow delete: if false;
+    }
+
+    // Strict PII: ONLY active owner and admin can read/write directly
+    match /profilePrivate/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if (isOwner(uid) && isActiveUser()) || isAdmin();
+    }
+
+    // Partner Preferences: owner & admin direct access; peer matching routed via Cloud Functions
+    match /partnerPreferences/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if (isOwner(uid) && isActiveUser()) || isAdmin();
+    }
+
+    // Horoscope Details: owner & admin direct access (protects birthTime/birthPlace/horoscopeDocPath);
+    // peer discovery routed through sanitized Cloud Functions
+    match /horoscopeDetails/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if (isOwner(uid) && isActiveUser()) || isAdmin();
+    }
+
+    // Payments: server-write ONLY
+    match /payments/{orderId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+
+    // Contact Requests: participants & admin can read; mutations routed through Cloud Functions
+    match /contactRequests/{requestId} {
+      allow read: if isAdmin() || (
+        isSignedIn() && (resource.data.senderUid == request.auth.uid || resource.data.receiverUid == request.auth.uid)
+      );
+      allow write: if false;
+    }
+
+    // Favourites (Shortlist): owner only; prevent self-shortlist; never expose to peers
+    match /favourites/{docId} {
+      allow read, delete: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isSignedIn()
+        && isActiveUser()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.targetUid != request.auth.uid;
+      allow update: if false;
+    }
+
+    // Profile Interests: managed via Cloud Functions; owner-readable only
+    match /profileInterests/{docId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+
+    // Recently Viewed
+    match /recentlyViewed/{docId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create, update: if isSignedIn() && isActiveUser() && request.resource.data.uid == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Reports / Complaints: created via reportMember Cloud Function (prevents spoofing);
+    // reporter may read only own reports (never exposed to reported member)
+    match /reports/{reportId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.reporterUid == request.auth.uid);
+      allow create: if false;
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // Notifications: server-created; recipient can read non-deleted own notifications and mark read/soft-delete
+    match /notifications/{notificationId} {
+      allow read: if isAdmin() || (
+        isSignedIn()
+        && resource.data.uid == request.auth.uid
+        && resource.data.deleted != true
+      );
+      allow update: if isSignedIn()
+        && isActiveUser()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['read', 'readAt', 'deleted', 'deletedAt']);
+      allow create, delete: if false;
+    }
+
+    // Admins: readable by active admins or the admin owner checking claim; server-write ONLY
+    match /admins/{uid} {
+      allow read: if isAdmin() || (isOwner(uid) && request.auth.token.role == 'ADMIN');
+      allow write: if false;
+    }
+
+    match /appSettings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /auditLogs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /counters/{counterId} {
+      allow read, write: if false;
+    }
+
+    match /processedWebhookEvents/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /rateLimits/{limitId} {
+      allow read, write: if false;
+    }
+
+    // Horoscope Compatibility Reports: server-computed only; never expose private birth fields
+    match /horoscopeCompatibility/{pairId} {
+      allow read: if isAdmin() || (
+        isSignedIn() && (
+          resource.data.brideUid == request.auth.uid ||
+          resource.data.groomUid == request.auth.uid
+        )
+      );
+      allow write: if false;
+    }
+  }
+}
