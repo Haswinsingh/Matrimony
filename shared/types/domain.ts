@@ -1,3 +1,4 @@
+
 export type UserRole = 'BRIDE' | 'GROOM' | 'ADMIN';
 
 export type Gender = 'FEMALE' | 'MALE';

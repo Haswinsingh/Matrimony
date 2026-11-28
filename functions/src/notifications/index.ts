@@ -6,6 +6,7 @@ import {
   getUnreadNotificationCountHandler,
   markAllNotificationsReadHandler,
   markNotificationReadHandler,
+  submitSupportInquiryHandler,
 } from './notificationService';
 
 export const getNotifications = onCall(async (request) => {
@@ -31,4 +32,9 @@ export const deleteNotification = onCall(async (request) => {
 export const getUnreadNotificationCount = onCall(async (request) => {
   const uid = requireAuth(request);
   return getUnreadNotificationCountHandler(uid);
+});
+
+export const submitSupportInquiry = onCall(async (request) => {
+  const uid = request.auth?.uid ?? null;
+  return submitSupportInquiryHandler(uid, request.data);
 });

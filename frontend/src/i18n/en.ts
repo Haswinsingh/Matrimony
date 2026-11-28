@@ -107,7 +107,7 @@ export const en: TranslationDictionary = {
     paymentNoticeTitle: 'Server-Verified Razorpay Checkout (₹100)',
     paymentNoticeBody:
       'In production, Razorpay order creation, HMAC signature verification, and webhook reconciliation run strictly on Firebase Cloud Functions. Simulated payment confirmation is disabled.',
-    proceedToPaymentBtn: 'Proceed to ₹100 Payment (Backend Required)',
+    proceedToPaymentBtn: 'Pay ₹100 via Razorpay & Submit',
     submitInfoBtn: 'Continue to Final Review',
     validation: {
       required: 'This field is required',
@@ -196,7 +196,7 @@ export const en: TranslationDictionary = {
     horoscopeRules: 'Horoscope Rules',
     settings: 'System Settings',
     sampleModeBanner:
-      'Visual Development Mode: Displaying clearly marked sample metrics & records. Live admin mutations execute via secured Cloud Functions in Phase 3.',
+      'Preview Mode: Connect Firebase (.env.local) for live administrator approvals, payment reconciliation, and audit logs.',
   },
   footer: {
     rights: 'Thirumana Sangamam — Tamil Community Matrimony. All rights reserved.',

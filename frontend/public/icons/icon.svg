@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#7B1835"/>
+  <circle cx="256" cy="256" r="204" fill="none" stroke="#D4AF37" stroke-width="16"/>
+  <path d="M256 124 L388 256 L256 388 L124 256 Z" fill="none" stroke="#D4AF37" stroke-width="12" opacity="0.85"/>
+  <text x="256" y="294" text-anchor="middle" font-family="serif" font-size="148" font-weight="700" fill="#FFFDF8">தி</text>
+</svg>

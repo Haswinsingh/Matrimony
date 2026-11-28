@@ -60,6 +60,8 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({
                 <img
                   src={photoUrl}
                   alt={profile.fullName}
+                  loading="lazy"
+                  decoding="async"
                   className="h-14 w-14 rounded-2xl border-2 border-gold-400/80 object-cover shrink-0 bg-maroon-900"
                 />
               ) : (

@@ -256,6 +256,8 @@ export const MemberProfileDetailPage: React.FC = () => {
             <img
               src={profile.mainPhotoUrl}
               alt={profile.fullName}
+              loading="lazy"
+              decoding="async"
               className="w-44 h-52 rounded-2xl object-cover border-2 border-gold-400"
             />
           ) : (

@@ -12,7 +12,9 @@
     "build": "tsc",
     "test": "vitest run",
     "serve": "npm run build && firebase emulators:start --config ../firebase/firebase.json",
-    "shell": "npm run build && firebase functions:shell --config ../firebase/firebase.json"
+    "shell": "npm run build && firebase functions:shell --config ../firebase/firebase.json",
+    "provision:admin": "npm run build && node lib/scripts/provisionFirstAdmin.js",
+    "validate:firebase": "npm run build && node lib/scripts/validateFirebaseIntegration.js"
   },
   "dependencies": {
     "firebase-admin": "^13.0.1",

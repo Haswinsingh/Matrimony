@@ -13,12 +13,19 @@ android/.gradle/
 .env
 .env.*
 !.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
 functions/.env
 functions/.env.*
 !functions/.env.example
 *.pem
+*.key
 *serviceAccount*.json
 *firebase-adminsdk*.json
+credentials*.json
+firebase/.firebaserc
+.runtimeconfig.json
 
 # Firebase & Logs
 .firebase/

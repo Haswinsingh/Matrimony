@@ -203,10 +203,10 @@ export const AdminProfileReviewPage: React.FC = () => {
         </h2>
         <div className="flex flex-wrap gap-4 items-start">
           {profile.mainPhotoUrl && (
-            <img src={profile.mainPhotoUrl} alt="Main" className="h-40 w-32 object-cover rounded-xl border border-gold-400" />
+            <img src={profile.mainPhotoUrl} alt="Main" loading="lazy" decoding="async" className="h-40 w-32 object-cover rounded-xl border border-gold-400" />
           )}
           {profile.additionalPhotoUrls.map((url, idx) => (
-            <img key={idx} src={url} alt={`Extra ${idx + 1}`} className="h-32 w-28 object-cover rounded-xl border" />
+            <img key={idx} src={url} alt={`Extra ${idx + 1}`} loading="lazy" decoding="async" className="h-32 w-28 object-cover rounded-xl border" />
           ))}
         </div>
 

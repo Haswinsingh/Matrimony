@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { httpsCallable } from 'firebase/functions';
-import { Eye, Phone, RefreshCw } from 'lucide-react';
+import { Edit3, Eye, Phone, RefreshCw, X } from 'lucide-react';
 import { functions } from '@/lib/firebase';
 import { useAuth } from '@/context/AuthContext';
 import { mapFirebaseAuthError } from '@/lib/authErrors';
@@ -10,7 +10,8 @@ import { useI18n } from '@/i18n/I18nContext';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { EmptyState, ErrorState, LoadingState } from '@/components/ui/StateBlocks';
+import { FormInput } from '@/components/ui/Input';
+import { EmptyState, ErrorState, LoadingState, SampleDataBanner } from '@/components/ui/StateBlocks';
 
 interface AdminMemberItem {
   uid: string;
@@ -24,7 +25,7 @@ interface AdminMemberItem {
 }
 
 export const AdminMembersPage: React.FC = () => {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const { isFirebaseConfigured } = useAuth();
 
   const [search, setSearch] = useState('');
@@ -32,8 +33,24 @@ export const AdminMembersPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [loading, setLoading] = useState(isFirebaseConfigured);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [items, setItems] = useState<AdminMemberItem[]>([]);
   const [busyUid, setBusyUid] = useState<string | null>(null);
+
+  const [moderateTarget, setModerateTarget] = useState<{
+    member: AdminMemberItem;
+    nextStatus: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED';
+  } | null>(null);
+  const [moderateReason, setModerateReason] = useState('');
+
+  const [editTarget, setEditTarget] = useState<AdminMemberItem | null>(null);
+  const [editFullName, setEditFullName] = useState('');
+  const [editQualification, setEditQualification] = useState('');
+  const [editOccupation, setEditOccupation] = useState('');
+  const [editWorkLocation, setEditWorkLocation] = useState('');
+  const [editNativeDistrict, setEditNativeDistrict] = useState('');
+  const [editCaste, setEditCaste] = useState('');
+  const [editReason, setEditReason] = useState('');
 
   const loadMembers = useCallback(async () => {
     if (!isFirebaseConfigured || !functions) {
@@ -66,20 +83,73 @@ export const AdminMembersPage: React.FC = () => {
     void loadMembers();
   }, [loadMembers]);
 
-  const handleModerate = async (
-    targetUid: string,
-    accountStatus: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED'
-  ) => {
-    if (!functions) return;
-    setBusyUid(targetUid);
+  const confirmModerate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!functions || !moderateTarget) return;
+    if (moderateReason.trim().length < 5) {
+      setErrorMsg('Please enter an audit reason (minimum 5 characters).');
+      return;
+    }
+    setBusyUid(moderateTarget.member.uid);
     setErrorMsg(null);
+    setSuccessMsg(null);
     try {
       const fn = httpsCallable(functions, 'moderateMemberAccount');
       await fn({
-        targetUid,
-        accountStatus,
-        reason: `Admin status change to ${accountStatus} from Member Management`,
+        targetUid: moderateTarget.member.uid,
+        accountStatus: moderateTarget.nextStatus,
+        reason: moderateReason.trim(),
       });
+      setSuccessMsg(
+        `${moderateTarget.member.matrimonyId ?? moderateTarget.member.displayName} updated to ${moderateTarget.nextStatus}.`
+      );
+      setModerateTarget(null);
+      setModerateReason('');
+      await loadMembers();
+    } catch (err) {
+      setErrorMsg(mapFirebaseAuthError(err));
+    } finally {
+      setBusyUid(null);
+    }
+  };
+
+  const openEditModal = (m: AdminMemberItem) => {
+    setEditTarget(m);
+    setEditFullName(m.displayName);
+    setEditQualification('');
+    setEditOccupation('');
+    setEditWorkLocation('');
+    setEditNativeDistrict(m.nativeDistrict || '');
+    setEditCaste('');
+    setEditReason('');
+  };
+
+  const submitMemberEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!functions || !editTarget) return;
+    if (editReason.trim().length < 4) {
+      setErrorMsg('Please specify an administrative edit reason (min 4 characters).');
+      return;
+    }
+    setBusyUid(editTarget.uid);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      const fn = httpsCallable(functions, 'adminUpdateMemberProfile');
+      await fn({
+        targetUid: editTarget.uid,
+        reason: editReason.trim(),
+        updates: {
+          ...(editFullName.trim() ? { fullName: editFullName.trim() } : {}),
+          ...(editQualification.trim() ? { qualification: editQualification.trim() } : {}),
+          ...(editOccupation.trim() ? { occupation: editOccupation.trim() } : {}),
+          ...(editWorkLocation.trim() ? { workLocation: editWorkLocation.trim() } : {}),
+          ...(editNativeDistrict.trim() ? { nativeDistrict: editNativeDistrict.trim() } : {}),
+          ...(editCaste.trim() ? { caste: editCaste.trim() } : {}),
+        },
+      });
+      setSuccessMsg(`Profile updates saved and audit-logged for ${editTarget.matrimonyId ?? editTarget.uid}.`);
+      setEditTarget(null);
       await loadMembers();
     } catch (err) {
       setErrorMsg(mapFirebaseAuthError(err));
@@ -99,14 +169,14 @@ export const AdminMembersPage: React.FC = () => {
         </div>
         {isFirebaseConfigured && (
           <Button size="sm" variant="outline" onClick={() => void loadMembers()} leftIcon={<RefreshCw className="h-3.5 w-3.5" />}>
-            Refresh
+            {lang === 'ta' ? 'புதுப்பி' : 'Refresh'}
           </Button>
         )}
       </div>
 
       <Card className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
         <input
-          placeholder="Search Matrimony ID or Member Name..."
+          placeholder={lang === 'ta' ? 'வரன் எண் அல்லது பெயர்...' : 'Search Matrimony ID or Member Name...'}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 px-3.5 py-2"
@@ -133,7 +203,8 @@ export const AdminMembersPage: React.FC = () => {
         </select>
       </Card>
 
-      {errorMsg && <ErrorState message={errorMsg} />}
+      {errorMsg && <ErrorState message={errorMsg} onRetry={() => void loadMembers()} />}
+      {successMsg && <SampleDataBanner message={successMsg} />}
 
       {loading ? (
         <LoadingState label="Loading members..." />
@@ -142,7 +213,7 @@ export const AdminMembersPage: React.FC = () => {
           <EmptyState title="No members matched" description="Try another Matrimony ID, name, or 10-digit phone number." />
         ) : (
           <Card className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full min-w-[700px] text-left text-sm">
               <thead className="border-b border-stone-200 dark:border-stone-800 bg-warm-cream/60 dark:bg-stone-800/60 text-xs uppercase text-charcoal-light">
                 <tr>
                   <th className="p-4">Matrimony ID</th>
@@ -171,31 +242,47 @@ export const AdminMembersPage: React.FC = () => {
                     <td className="p-4">
                       <Badge variant="neutral">{r.profileStatus}</Badge>
                     </td>
-                    <td className="p-4 text-right space-x-2">
-                      <Link to={`/admin/review/${r.uid}`}>
-                        <Button size="sm" variant="outline" leftIcon={<Eye className="h-3.5 w-3.5" />}>
-                          View
-                        </Button>
-                      </Link>
-                      {r.accountStatus === 'ACTIVE' ? (
+                    <td className="p-4 text-right">
+                      <div className="inline-flex flex-wrap justify-end gap-2">
+                        <Link to={`/admin/review/${r.uid}`}>
+                          <Button size="sm" variant="outline" leftIcon={<Eye className="h-3.5 w-3.5" />}>
+                            View
+                          </Button>
+                        </Link>
                         <Button
                           size="sm"
-                          variant="danger"
-                          loading={busyUid === r.uid}
-                          onClick={() => void handleModerate(r.uid, 'SUSPENDED')}
+                          variant="outline"
+                          onClick={() => openEditModal(r)}
+                          leftIcon={<Edit3 className="h-3.5 w-3.5" />}
                         >
-                          Suspend
+                          Edit
                         </Button>
-                      ) : (
-                        <Button
-                          size="sm"
-                          variant="primary"
-                          loading={busyUid === r.uid}
-                          onClick={() => void handleModerate(r.uid, 'ACTIVE')}
-                        >
-                          Reactivate
-                        </Button>
-                      )}
+                        {r.accountStatus === 'ACTIVE' ? (
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            loading={busyUid === r.uid}
+                            onClick={() => {
+                              setModerateTarget({ member: r, nextStatus: 'SUSPENDED' });
+                              setModerateReason('');
+                            }}
+                          >
+                            Suspend
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            loading={busyUid === r.uid}
+                            onClick={() => {
+                              setModerateTarget({ member: r, nextStatus: 'ACTIVE' });
+                              setModerateReason('');
+                            }}
+                          >
+                            Reactivate
+                          </Button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -205,7 +292,7 @@ export const AdminMembersPage: React.FC = () => {
         )
       ) : (
         <Card className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full min-w-[540px] text-left text-sm">
             <thead className="border-b border-stone-200 dark:border-stone-800 bg-warm-cream/60 dark:bg-stone-800/60 text-xs uppercase text-charcoal-light">
               <tr>
                 <th className="p-4">Matrimony ID</th>
@@ -228,6 +315,93 @@ export const AdminMembersPage: React.FC = () => {
             </tbody>
           </table>
         </Card>
+      )}
+
+      {/* Confirmation Dialog for Account Moderation */}
+      {moderateTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+          <Card className="w-full max-w-md max-h-[90vh] overflow-y-auto p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-serif text-lg font-bold text-maroon-700 dark:text-gold-300">
+                Confirm Status Change ({moderateTarget.nextStatus})
+              </h2>
+              <button
+                type="button"
+                aria-label="Close moderation dialog"
+                onClick={() => setModerateTarget(null)}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="text-xs text-charcoal-muted dark:text-stone-400">
+              Target: <strong>{moderateTarget.member.displayName}</strong> ({moderateTarget.member.matrimonyId ?? moderateTarget.member.uid})
+            </p>
+            <form onSubmit={confirmModerate} className="space-y-3">
+              <textarea
+                rows={3}
+                required
+                minLength={5}
+                placeholder="Mandatory audit-logged reason..."
+                value={moderateReason}
+                onChange={(e) => setModerateReason(e.target.value)}
+                className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 px-3 py-2 text-sm"
+              />
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setModerateTarget(null)}>
+                  {t.common.cancel}
+                </Button>
+                <Button
+                  type="submit"
+                  variant={moderateTarget.nextStatus === 'SUSPENDED' ? 'danger' : 'primary'}
+                  loading={busyUid === moderateTarget.member.uid}
+                >
+                  Confirm {moderateTarget.nextStatus}
+                </Button>
+              </div>
+            </form>
+          </Card>
+        </div>
+      )}
+
+      {/* Admin Edit Member Profile Modal */}
+      {editTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+          <Card className="w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-serif text-lg font-bold text-maroon-700 dark:text-gold-300">
+                Edit Member Profile ({editTarget.matrimonyId ?? editTarget.uid})
+              </h2>
+              <button type="button" aria-label="Close edit dialog" onClick={() => setEditTarget(null)}>
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <form onSubmit={submitMemberEdit} className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <FormInput label="Full Name" value={editFullName} onChange={(e) => setEditFullName(e.target.value)} />
+                <FormInput label="Native District" value={editNativeDistrict} onChange={(e) => setEditNativeDistrict(e.target.value)} />
+                <FormInput label="Qualification (Optional update)" value={editQualification} onChange={(e) => setEditQualification(e.target.value)} />
+                <FormInput label="Occupation (Optional update)" value={editOccupation} onChange={(e) => setEditOccupation(e.target.value)} />
+                <FormInput label="Work Location (Optional update)" value={editWorkLocation} onChange={(e) => setEditWorkLocation(e.target.value)} />
+                <FormInput label="Caste (Optional update)" value={editCaste} onChange={(e) => setEditCaste(e.target.value)} />
+              </div>
+              <FormInput
+                label="Mandatory Admin Audit Reason"
+                required
+                value={editReason}
+                onChange={(e) => setEditReason(e.target.value)}
+                placeholder="e.g. Verified spelling correction requested by member"
+              />
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="outline" onClick={() => setEditTarget(null)}>
+                  {t.common.cancel}
+                </Button>
+                <Button type="submit" loading={busyUid === editTarget.uid}>
+                  Save Profile Edit
+                </Button>
+              </div>
+            </form>
+          </Card>
+        </div>
       )}
     </div>
   );

@@ -147,7 +147,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         {sidebarOpen && (
           <div className="fixed inset-0 z-50 lg:hidden flex">
             <div className="fixed inset-0 bg-black/50" onClick={() => setSidebarOpen(false)} />
-            <div className="relative w-72 max-w-full bg-white dark:bg-stone-900 h-full p-4 flex flex-col justify-between">
+            <div className="relative w-72 max-w-full bg-white dark:bg-stone-900 h-full p-4 flex flex-col justify-between overflow-y-auto">
               <div>
                 <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800">
                   <span className="font-serif font-bold text-maroon-700 dark:text-gold-300">
@@ -190,7 +190,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           </div>
         )}
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+        <main id="main-content" className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
           {bannerMessage && <SampleDataBanner message={bannerMessage} />}
           <Outlet />
         </main>

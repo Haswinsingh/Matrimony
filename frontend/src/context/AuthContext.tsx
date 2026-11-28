@@ -13,7 +13,13 @@ import {
 } from 'firebase/auth';
 import { httpsCallable } from 'firebase/functions';
 import { doc, getDoc } from 'firebase/firestore';
-import { auth, db, functions, isFirebaseConfigured } from '@/lib/firebase';
+import {
+  auth,
+  db,
+  firebaseConfigStatus,
+  functions,
+  isFirebaseConfigured,
+} from '@/lib/firebase';
 import { mapFirebaseAuthError, normalizeIndianPhoneNumber } from '@/lib/authErrors';
 import type { UserDocument, UserRole } from '@shared/types/domain';
 
@@ -103,7 +109,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
   const [adminActive, setAdminActive] = useState(false);
   const [emailVerified, setEmailVerified] = useState(false);
-  const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(
+    firebaseConfigStatus?.diagnosticMessage ?? null
+  );
   const [loading, setLoading] = useState<boolean>(isFirebaseConfigured);
 
   const recaptchaRef = useRef<RecaptchaVerifier | null>(null);

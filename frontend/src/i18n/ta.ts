@@ -107,7 +107,7 @@ export const ta: TranslationDictionary = {
     paymentNoticeTitle: 'சர்வர்-சரிபார்க்கப்பட்ட Razorpay கட்டணம் (₹100)',
     paymentNoticeBody:
       'உற்பத்தி நிலையில் Razorpay ஆர்டர் உருவாக்கம் மற்றும் கையொப்ப சரிபார்ப்பு Firebase Cloud Functions-இல் மட்டுமே நடைபெறும். போலி கட்டணம் அனுமதிக்கப்படாது.',
-    proceedToPaymentBtn: '₹100 கட்டணம் செலுத்த (Backend தேவை)',
+    proceedToPaymentBtn: 'Razorpay மூலம் ₹100 செலுத்தி சமர்ப்பிக்கவும்',
     submitInfoBtn: 'இறுதி சரிபார்ப்பிற்குச் செல்லவும்',
     validation: {
       required: 'இந்த விவரம் அவசியம்',
@@ -196,7 +196,7 @@ export const ta: TranslationDictionary = {
     horoscopeRules: 'பொருத்த விதிகள்',
     settings: 'அமைப்புகள்',
     sampleModeBanner:
-      'காட்சி மேம்பாட்டு நிலை: மாதிரி புள்ளிவிவரங்கள் காட்டப்படுகின்றன. நேரடி நிர்வாக மாற்றங்கள் கட்டம் 3-ல் Cloud Functions மூலம் செயல்படும்.',
+      'முன்னோட்ட நிலை: நேரடி ஒப்புதல், கட்டண சரிபார்ப்பு மற்றும் தணிக்கை பதிவுகளுக்கு Firebase (.env.local) இணைக்கவும்.',
   },
   footer: {
     rights: 'திருமண சங்கமம் — தமிழ் சமூக திருமண தளம். அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை.',

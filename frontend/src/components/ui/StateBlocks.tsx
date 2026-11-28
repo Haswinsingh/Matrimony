@@ -25,13 +25,28 @@ export const EmptyState: React.FC<{
   </div>
 );
 
-export const ErrorState: React.FC<{ message: string }> = ({ message }) => (
+export const ErrorState: React.FC<{
+  message: string;
+  onRetry?: () => void;
+  retryLabel?: string;
+}> = ({ message, onRetry, retryLabel = 'Retry' }) => (
   <div
     role="alert"
-    className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 dark:bg-red-950/40 dark:border-red-900 p-4 text-sm text-red-800 dark:text-red-200"
+    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 dark:bg-red-950/40 dark:border-red-900 p-4 text-sm text-red-800 dark:text-red-200"
   >
-    <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" />
-    <span>{message}</span>
+    <div className="flex items-start gap-3">
+      <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" />
+      <span>{message}</span>
+    </div>
+    {onRetry && (
+      <button
+        type="button"
+        onClick={onRetry}
+        className="rounded-lg border border-red-300 dark:border-red-800 bg-white dark:bg-stone-900 px-3 py-1 text-xs font-semibold text-red-800 dark:text-red-200 hover:bg-red-100 dark:hover:bg-red-900/40"
+      >
+        {retryLabel}
+      </button>
+    )}
   </div>
 );
 

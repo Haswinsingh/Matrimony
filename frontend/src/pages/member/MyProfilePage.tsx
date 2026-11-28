@@ -107,6 +107,8 @@ export const MyProfilePage: React.FC = () => {
             <img
               src={profile.mainPhotoUrl}
               alt={profile.fullName}
+              loading="lazy"
+              decoding="async"
               className="h-24 w-24 rounded-2xl object-cover border-2 border-gold-400"
             />
           ) : (

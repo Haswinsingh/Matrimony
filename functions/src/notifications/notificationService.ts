@@ -166,3 +166,29 @@ export async function getUnreadNotificationCountHandler(callerUid: string) {
 
   return { unreadCount };
 }
+
+const supportInquirySchema = z.object({
+  name: z.string().trim().min(2, 'Name is required').max(100),
+  email: z.string().trim().email('Valid email address is required'),
+  subject: z.string().trim().min(4, 'Subject is required').max(160),
+  message: z.string().trim().min(10, 'Message must be at least 10 characters').max(2000),
+});
+
+export async function submitSupportInquiryHandler(callerUid: string | null, rawInput: unknown) {
+  const parsed = supportInquirySchema.safeParse(rawInput);
+  if (!parsed.success) {
+    throw new HttpsError('invalid-argument', parsed.error.issues[0]?.message ?? 'Invalid inquiry.');
+  }
+  const ref = adminDb.collection('supportInquiries').doc();
+  await ref.set({
+    inquiryId: ref.id,
+    uid: callerUid,
+    name: parsed.data.name,
+    email: parsed.data.email,
+    subject: parsed.data.subject,
+    message: parsed.data.message,
+    status: 'OPEN',
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  return { ok: true, inquiryId: ref.id };
+}

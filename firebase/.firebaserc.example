@@ -1,5 +1,7 @@
 {
   "projects": {
-    "default": "your-firebase-project-id"
+    "default": "<YOUR_STAGING_FIREBASE_PROJECT_ID>",
+    "staging": "<YOUR_STAGING_FIREBASE_PROJECT_ID>",
+    "production": "<YOUR_PRODUCTION_FIREBASE_PROJECT_ID>"
   }
 }
