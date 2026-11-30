@@ -38,7 +38,10 @@ const eventPaymentSchema = new mongoose.Schema({
 }, { collection: 'eventPayments' });
 
 eventPaymentSchema.index({ userUid: 1, paymentStatus: 1 });
-eventPaymentSchema.index({ razorpayOrderId: 1 }, { unique: true });
+eventPaymentSchema.index(
+  { razorpayPaymentId: 1 },
+  { unique: true, partialFilterExpression: { razorpayPaymentId: { $type: 'string' } } }
+);
 eventPaymentSchema.index({ eventId: 1, paymentStatus: 1 });
 
 module.exports = mongoose.model('EventPayment', eventPaymentSchema);

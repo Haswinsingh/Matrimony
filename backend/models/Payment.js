@@ -34,6 +34,10 @@ const paymentSchema = new mongoose.Schema({
     default: 'CREATED'
   },
   razorpayPaymentId:         { type: String, default: null },
+  refundStatus:              { type: String, enum: ['NONE','PENDING','PROCESSED','FAILED'], default: 'NONE' },
+  refundAmount:              { type: Number, default: null },
+  refundReference:           { type: String, default: null },
+  refundReason:              { type: String, default: null },
   razorpaySignatureVerified: { type: Boolean, default: false },
   webhookVerified:           { type: Boolean, default: false },
   webhookEventId:            { type: String, default: null },
@@ -48,6 +52,9 @@ const paymentSchema = new mongoose.Schema({
 }, { collection: 'payments' });
 
 paymentSchema.index({ uid: 1, status: 1 });
-paymentSchema.index({ razorpayOrderId: 1 }, { unique: true });
+paymentSchema.index(
+  { razorpayPaymentId: 1 },
+  { unique: true, partialFilterExpression: { razorpayPaymentId: { $type: 'string' } } }
+);
 
 module.exports = mongoose.model('Payment', paymentSchema);

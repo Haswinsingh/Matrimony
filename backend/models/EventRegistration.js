@@ -11,7 +11,7 @@ const participantDetailsSchema = new mongoose.Schema({
 
 const eventRegistrationSchema = new mongoose.Schema({
   registrationId:      { type: String, required: true, unique: true },
-  eventRegistrationId: { type: String, default: null, sparse: true },
+  eventRegistrationId: { type: String, default: null },
   eventId:             { type: String, required: true },
   eventName:           { type: String, required: true },
   eventDate:           { type: String, required: true },
@@ -47,7 +47,11 @@ const eventRegistrationSchema = new mongoose.Schema({
   updatedAt:    { type: Date, default: Date.now },
 }, { collection: 'eventRegistrations' });
 
-eventRegistrationSchema.index({ eventId: 1, userUid: 1 });
+eventRegistrationSchema.index({ eventId: 1, userUid: 1 }, { unique: true });
 eventRegistrationSchema.index({ userUid: 1, registrationStatus: 1 });
+eventRegistrationSchema.index(
+  { eventRegistrationId: 1 },
+  { unique: true, partialFilterExpression: { eventRegistrationId: { $type: 'string' } } }
+);
 
 module.exports = mongoose.model('EventRegistration', eventRegistrationSchema);

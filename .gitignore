@@ -26,6 +26,7 @@ functions/.env.*
 credentials*.json
 firebase/.firebaserc
 .runtimeconfig.json
+/backend/migrations/data/
 
 # Firebase & Logs
 .firebase/

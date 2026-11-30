@@ -12,15 +12,14 @@ import {
   type User,
 } from 'firebase/auth';
 import { httpsCallable } from 'firebase/functions';
-import { doc, getDoc } from 'firebase/firestore';
 import {
   auth,
-  db,
   firebaseConfigStatus,
   functions,
   isFirebaseConfigured,
 } from '@/lib/firebase';
 import { mapFirebaseAuthError, normalizeIndianPhoneNumber } from '@/lib/authErrors';
+import { getMe } from '@/services/authService';
 import type { UserDocument, UserRole } from '@shared/types/domain';
 
 interface CurrentUserResponse {
@@ -79,26 +78,7 @@ async function fetchBackendUserState(firebaseUser: User): Promise<CurrentUserRes
     return res.data;
   }
 
-  // Fallback check if functions instance is unavailable
-  const tokenResult = await firebaseUser.getIdTokenResult(true);
-  const claimRole = tokenResult.claims.role as UserRole | undefined;
-  if (claimRole === 'ADMIN' && db) {
-    const adminSnap = await getDoc(doc(db, 'admins', firebaseUser.uid));
-    const active = adminSnap.exists() && adminSnap.data()?.active === true;
-    return {
-      initialized: true,
-      uid: firebaseUser.uid,
-      role: active ? 'ADMIN' : null,
-      accountStatus: active ? 'ACTIVE' : 'SUSPENDED',
-      emailVerified: firebaseUser.emailVerified,
-      phoneVerified: Boolean(firebaseUser.phoneNumber),
-      adminActive: active,
-      adminLevel: active ? (adminSnap.data()?.adminLevel ?? 'MODERATOR') : null,
-      user: null,
-    };
-  }
-
-  return null;
+  return getMe() as Promise<CurrentUserResponse>;
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {

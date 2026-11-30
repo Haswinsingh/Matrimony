@@ -31,6 +31,8 @@ const Message           = require('../models/Message');
 const WhatsAppConsent   = require('../models/WhatsAppConsent');
 const BlockedMember     = require('../models/BlockedMember');
 const PrivacySetting    = require('../models/PrivacySetting');
+const ProfileInterest   = require('../models/ProfileInterest');
+const Presence          = require('../models/Presence');
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -60,6 +62,7 @@ describe('Model loading', () => {
     Payment, ContactRequest, Shortlist, Report, Notification, Admin, Counter,
     Event, EventRegistration, EventPayment, EventCheckIn,
     Conversation, Message, WhatsAppConsent, BlockedMember, PrivacySetting,
+    ProfileInterest, Presence,
   ];
 
   it('loads all models without throwing', () => {
@@ -219,6 +222,13 @@ describe('Schema indexes', () => {
       fields.eventId !== undefined && fields.userUid !== undefined && opts?.unique
     );
     expect(hasIdx).toBe(true);
+  });
+
+  it('Profile matrimonyId uniqueness ignores unset IDs', () => {
+    const indexes = Profile.schema._indexes;
+    const matrimonyIndex = indexes.find(([fields]) => fields.matrimonyId !== undefined);
+    expect(matrimonyIndex[1].unique).toBe(true);
+    expect(matrimonyIndex[1].partialFilterExpression).toEqual({ matrimonyId: { $type: 'string' } });
   });
 });
 

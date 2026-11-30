@@ -84,7 +84,10 @@ const profileSchema = new mongoose.Schema({
   updatedAt:               { type: Date, default: Date.now },
 }, { collection: 'profiles' });
 
-profileSchema.index({ matrimonyId: 1 }, { unique: true, sparse: true });
+profileSchema.index(
+  { matrimonyId: 1 },
+  { unique: true, partialFilterExpression: { matrimonyId: { $type: 'string' } } }
+);
 profileSchema.index({ isDiscoverable: 1, status: 1 });
 profileSchema.index({ age: 1, heightCm: 1, rasi: 1, nakshatra: 1 });
 profileSchema.index({ searchKeywords: 1 });

@@ -6,7 +6,8 @@
 
 import { getAuth } from 'firebase/auth';
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
+const BASE_URL = import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.DEV ? 'http://localhost:4000' : '');
 
 /**
  * Returns the current user's Firebase ID token (refreshes if needed).
@@ -25,6 +26,9 @@ async function getIdToken() {
  * @param {boolean} auth  – attach Firebase token (default: true)
  */
 async function request(path, opts = {}, auth = true) {
+  if (!BASE_URL) {
+    throw new Error('VITE_API_BASE_URL must be configured for production API requests.');
+  }
   const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
 
   if (auth) {

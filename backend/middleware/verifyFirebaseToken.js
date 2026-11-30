@@ -22,13 +22,13 @@ async function verifyFirebaseToken(req, res, next) {
     return res.status(401).json({ error: 'Missing Authorization header.' });
   }
   try {
-    const token   = header.split('Bearer ')[1];
+    const token   = header.slice('Bearer '.length).trim();
     const decoded = await admin.auth().verifyIdToken(token);
     req.firebaseUid   = decoded.uid;
     req.decodedToken  = decoded;
     next();
   } catch (err) {
-    return res.status(401).json({ error: 'Invalid or expired Firebase token.', detail: err.message });
+    return res.status(401).json({ error: 'Invalid or expired Firebase token.' });
   }
 }
 
@@ -77,4 +77,15 @@ async function requireApprovedMember(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { verifyFirebaseToken, requireActiveUser, requireAdmin, requireApprovedMember };
+// Compatibility aliases used by route modules and the migration API.
+const requireAuthenticatedUser = requireActiveUser;
+const requireCommunityAdmin = requireAdmin;
+
+module.exports = {
+  verifyFirebaseToken,
+  requireActiveUser,
+  requireAuthenticatedUser,
+  requireAdmin,
+  requireCommunityAdmin,
+  requireApprovedMember,
+};

@@ -45,15 +45,15 @@ async function generateEventRegistrationId() {
 }
 
 /**
- * Seeds a counter to minSeq if the current value is lower.
+ * Seeds a counter to at least minSeq without lowering an existing sequence.
  * Call after importing existing Firestore records so new IDs
  * never collide with migrated data.
  */
 async function seedCounterIfNeeded(counterId, minSeq) {
   await Counter.findOneAndUpdate(
-    { _id: counterId, seq: { $lt: minSeq } },
-    { $set: { seq: minSeq } },
-    { upsert: true }
+    { _id: counterId },
+    { $max: { seq: minSeq } },
+    { upsert: true, new: true }
   );
 }
 

@@ -1,4 +1,12 @@
 import { apiClient } from './apiClient';
+export {
+  connectRealtimeMessaging,
+  disconnectRealtimeMessaging,
+  getRealtimeMessagingSocket,
+  joinRealtimeConversation,
+  markRealtimeMessageDelivered,
+  markRealtimeMessageRead,
+} from './realtimeMessagingService';
 
 export const getConversations     = ()                    => apiClient.get('/api/conversations');
 export const getMessages          = (convId, params = {}) => apiClient.get(`/api/conversations/${convId}/messages?${new URLSearchParams(params)}`);

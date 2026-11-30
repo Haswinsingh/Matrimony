@@ -18,7 +18,11 @@ if (!cached) {
  * Safe to call on every request; reuses the existing connection when available.
  */
 async function connectToDatabase() {
-  if (cached.conn) return cached.conn;
+  if (cached.conn && mongoose.connection.readyState === 1) return cached.conn;
+  if (mongoose.connection.readyState === 0 || mongoose.connection.readyState === 3) {
+    cached.conn = null;
+    cached.promise = null;
+  }
 
   const uri = process.env.MONGODB_URI;
   if (!uri) {
@@ -35,7 +39,11 @@ async function connectToDatabase() {
         serverSelectionTimeoutMS: 5_000,
         socketTimeoutMS: 45_000,
       })
-      .then(() => mongoose);
+      .then(() => mongoose)
+      .catch((err) => {
+        cached.promise = null;
+        throw err;
+      });
   }
 
   cached.conn = await cached.promise;
@@ -46,13 +54,18 @@ async function connectToDatabase() {
  * Returns a simple health object based on the current Mongoose connection state.
  * State 1 = connected; any other state = not connected.
  */
-function getDatabaseHealth() {
+async function getDatabaseHealth() {
   const state = mongoose.connection.readyState;
   const labels = { 0: 'disconnected', 1: 'connected', 2: 'connecting', 3: 'disconnecting' };
-  return {
-    status: state === 1 ? 'ok' : 'degraded',
-    readyState: labels[state] ?? 'unknown',
-  };
+  if (state !== 1) {
+    return { status: 'degraded', readyState: labels[state] ?? 'unknown' };
+  }
+  try {
+    await mongoose.connection.db.admin().ping();
+    return { status: 'ok', readyState: 'connected' };
+  } catch (_err) {
+    return { status: 'degraded', readyState: 'connected' };
+  }
 }
 
 module.exports = { connectToDatabase, getDatabaseHealth };

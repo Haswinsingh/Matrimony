@@ -1,296 +1,249 @@
 /**
- * mongoImport.js
- * Imports Firestore-exported JSON files into MongoDB.
- *
- * Usage:
- *   node scripts/mongoImport.js              # live import
- *   node scripts/mongoImport.js --dry-run    # validation only
- *   node scripts/mongoImport.js --collection users  # single collection
- *
- * Safety:
- *   - Idempotent: uses upsert on the legacy Firestore ID field.
- *   - Never deletes existing MongoDB documents.
- *   - Never overwrites existing Matrimony IDs.
- *   - Skips documents already present (by _firestoreId).
+ * Imports a complete logical Firestore export without overwriting existing
+ * MongoDB records. Each inserted record retains its source document ID as
+ * legacyFirestoreId. Firestore is never modified.
  */
 'use strict';
 
 require('dotenv').config();
 const path = require('path');
-const fs   = require('fs');
+const fs = require('fs');
 const mongoose = require('mongoose');
-
-const { connectToDatabase }  = require('../config/database');
+const { connectToDatabase } = require('../config/database');
 const { seedCounterIfNeeded, COUNTER_IDS } = require('../utils/matrimonyId');
+const { COLLECTION_ORDER, UPSERT_KEYS, loadModels, transformDocument } = require('./migrationUtils');
+const crypto = require('crypto');
 
-// ── Model map (Firestore collection name → Mongoose model) ───────────────────
+function parseArgs(args) {
+  const options = { dryRun: args.includes('--dry-run'), collection: null, exportDir: null };
+  for (let i = 0; i < args.length; i += 1) {
+    if (args[i] === '--collection') options.collection = args[++i];
+    else if (args[i].startsWith('--collection=')) options.collection = args[i].slice(13);
+    else if (args[i] === '--export-dir') options.exportDir = args[++i];
+    else if (args[i].startsWith('--export-dir=')) options.exportDir = args[i].slice(13);
+  }
+  return options;
+}
 
-function getModels() {
-  return {
-    admins:                require('../models/Admin'),
-    appSettings:           require('../models/AppSetting'),
-    counters:              require('../models/Counter'),
-    users:                 require('../models/User'),
-    profiles:              require('../models/Profile'),
-    profilePrivate:        require('../models/ProfilePrivate'),
-    partnerPreferences:    require('../models/PartnerPreference'),
-    horoscopeDetails:      require('../models/HoroscopeDetail'),
-    horoscopeCompatibility:require('../models/HoroscopeCompatibility'),
-    payments:              require('../models/Payment'),
-    eventPayments:         require('../models/EventPayment'),
-    eventRegistrations:    require('../models/EventRegistration'),
-    eventCheckIns:         require('../models/EventCheckIn'),
-    contactRequests:       require('../models/ContactRequest'),
-    conversations:         require('../models/Conversation'),
-    messages:              require('../models/Message'),
-    whatsappConsents:      require('../models/WhatsAppConsent'),
-    privacySettings:       require('../models/PrivacySetting'),
-    favourites:            require('../models/Shortlist'),        // Firestore 'favourites' → MongoDB 'shortlists'
-    recentlyViewed:        require('../models/RecentlyViewed'),
-    reports:               require('../models/Report'),
-    notifications:         require('../models/Notification'),
-    notificationPreferences:require('../models/NotificationPreference'),
-    supportInquiries:      require('../models/SupportInquiry'),
-    auditLogs:             require('../models/AuditLog'),
-    processedWebhookEvents:require('../models/ProcessedWebhookEvent'),
+function resolveExportDir(explicitDir) {
+  if (explicitDir) return path.resolve(explicitDir);
+  const exportsDir = path.join(__dirname, '..', 'migrations', 'data', 'exports');
+  if (fs.existsSync(exportsDir)) {
+    const candidates = fs.readdirSync(exportsDir, { withFileTypes: true })
+      .filter(entry => entry.isDirectory())
+      .map(entry => path.join(exportsDir, entry.name))
+      .filter(dir => fs.existsSync(path.join(dir, 'export-manifest.json')))
+      .sort();
+    if (candidates.length) return candidates[candidates.length - 1];
+  }
+  return path.join(__dirname, '..', 'migrations', 'data');
+}
+
+function validateExport(exportDir) {
+  const manifestPath = path.join(exportDir, 'export-manifest.json');
+  if (!fs.existsSync(manifestPath)) throw new Error(`Missing export manifest: ${manifestPath}`);
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  if (!manifest.collections || !Object.keys(manifest.collections).length) {
+    throw new Error('Export manifest has no collection inventory.');
+  }
+  return manifest;
+}
+
+function validateExportFile(exportDir, collection, manifest) {
+  const entry = manifest.collections[collection];
+  if (!entry || !entry.file || !entry.sha256) return;
+  if (path.basename(entry.file) !== entry.file) throw new Error(`Invalid export filename for ${collection}.`);
+  const file = path.join(exportDir, entry.file);
+  const digest = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+  if (digest !== entry.sha256) throw new Error(`Checksum mismatch for export file ${entry.file}.`);
+}
+
+function sourceDocuments(exportDir, collection) {
+  const file = path.join(exportDir, `${collection}.json`);
+  if (!fs.existsSync(file)) throw new Error(`Missing exported collection file: ${file}`);
+  const docs = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!Array.isArray(docs)) throw new Error(`${file} must contain a JSON array.`);
+  return docs;
+}
+
+async function importCollection({ collection, Model, exportDir, dryRun, report, rawCollectionOverride, manifest }) {
+  if (!report.collections) report.collections = {};
+  if (manifest) validateExportFile(exportDir, collection, manifest);
+  const docs = sourceDocuments(exportDir, collection);
+  if (manifest?.collections?.[collection]?.count !== undefined &&
+      manifest.collections[collection].count !== docs.length) {
+    throw new Error(`Export count mismatch for ${collection}.`);
+  }
+  const key = UPSERT_KEYS[collection];
+  const ids = new Set();
+  const identities = new Set();
+  const entry = {
+    collection,
+    exported: docs.length,
+    inserted: 0,
+    alreadyImported: 0,
+    existingRecords: 0,
+    duplicateExportIds: 0,
+    errors: [],
+    status: 'ok',
   };
-}
 
-// ── Field transformers ────────────────────────────────────────────────────────
-
-/** Convert ISO date strings back to Date objects for Date-typed Mongoose fields. */
-function transformDates(obj) {
-  if (!obj || typeof obj !== 'object') return obj;
-  const out = { ...obj };
-  const dateFields = [
-    'createdAt','updatedAt','lastLoginAt','submittedAt','approvedAt','verifiedAt',
-    'respondedAt','registeredAt','cancelledAt','checkedInAt','checkedInIn',
-    'lastMessageAt','endedAt','consentedAt','revokedAt','deletedAt','readAt',
-    'publishedAt','processedAt','resetAt','calculatedAt','viewedAt',
-  ];
-  for (const f of dateFields) {
-    if (out[f] && typeof out[f] === 'string') out[f] = new Date(out[f]);
+  if (!key) throw new Error(`No idempotency key configured for ${collection}.`);
+  const rawCollection = rawCollectionOverride || Model.collection;
+  if (!dryRun) {
+    await rawCollection.createIndex({ legacyFirestoreId: 1 }, { unique: true, sparse: true });
   }
-  return out;
-}
-
-/** Map Firestore document to the equivalent MongoDB document structure. */
-function transformDocument(collection, doc) {
-  const { _firestoreId, ...rest } = doc;
-  const transformed = transformDates(rest);
-  transformed.legacyFirestoreId = _firestoreId;
-
-  // ── Collection-specific mapping ──────────────────────────────────────────
-  switch (collection) {
-    case 'admins':
-      transformed.uid = transformed.uid || _firestoreId;
-      break;
-    case 'users':
-      transformed.uid = transformed.uid || _firestoreId;
-      break;
-    case 'profiles':
-      transformed.uid = transformed.uid || _firestoreId;
-      break;
-    case 'profilePrivate':
-      transformed.uid = transformed.uid || _firestoreId;
-      break;
-    case 'partnerPreferences':
-      transformed.uid = transformed.uid || _firestoreId;
-      break;
-    case 'horoscopeDetails':
-      transformed.uid = transformed.uid || _firestoreId;
-      break;
-    case 'payments':
-      transformed.paymentId = transformed.paymentId || _firestoreId;
-      transformed.orderId   = transformed.orderId   || _firestoreId;
-      transformed.razorpayOrderId = transformed.razorpayOrderId || _firestoreId;
-      // Normalize legacy purpose value
-      if (transformed.purpose === 'REGISTRATION_FEE') {
-        transformed.purpose = 'MATRIMONY_PROFILE_REGISTRATION';
-      }
-      break;
-    case 'eventPayments':
-      transformed.paymentId = transformed.paymentId || _firestoreId;
-      transformed.orderId   = transformed.orderId   || _firestoreId;
-      transformed.razorpayOrderId = transformed.razorpayOrderId || _firestoreId;
-      break;
-    case 'eventRegistrations':
-      transformed.registrationId = transformed.registrationId || _firestoreId;
-      break;
-    case 'eventCheckIns':
-      transformed.checkInId = transformed.checkInId || _firestoreId;
-      break;
-    case 'contactRequests':
-      transformed.requestId = transformed.requestId || _firestoreId;
-      break;
-    case 'conversations':
-      transformed.conversationId = transformed.conversationId || _firestoreId;
-      break;
-    case 'messages':
-      transformed.messageId = transformed.messageId || _firestoreId;
-      break;
-    case 'whatsappConsents':
-      transformed.consentId = transformed.consentId || _firestoreId;
-      break;
-    case 'notifications':
-      transformed.notificationId = transformed.notificationId || _firestoreId;
-      break;
-    case 'reports':
-      transformed.reportId = transformed.reportId || _firestoreId;
-      break;
-    case 'auditLogs':
-      transformed.logId = transformed.logId || _firestoreId;
-      break;
-    case 'appSettings':
-      transformed.settingId = transformed.settingId || _firestoreId;
-      break;
-    case 'supportInquiries':
-      transformed.inquiryId = transformed.inquiryId || _firestoreId;
-      break;
-    case 'processedWebhookEvents':
-      transformed.eventId = _firestoreId;
-      break;
-    case 'favourites':
-      // Firestore doc ID is uid_targetUid
-      transformed.legacyId = _firestoreId;
-      if (!transformed.ownerUid && _firestoreId.includes('_')) {
-        [transformed.ownerUid, transformed.targetUid] = _firestoreId.split('_');
-      }
-      break;
-    case 'recentlyViewed':
-      transformed.legacyId = _firestoreId;
-      if (!transformed.ownerUid && _firestoreId.includes('_')) {
-        [transformed.ownerUid, transformed.targetUid] = _firestoreId.split('_');
-      }
-      break;
-  }
-
-  return transformed;
-}
-
-// ── Upsert key per collection (used for idempotent import) ───────────────────
-
-const UPSERT_KEY = {
-  admins: 'uid', appSettings: 'settingId', counters: '_id',
-  users: 'uid', profiles: 'uid', profilePrivate: 'uid',
-  partnerPreferences: 'uid', horoscopeDetails: 'uid',
-  horoscopeCompatibility: 'reportId',
-  payments: 'razorpayOrderId', eventPayments: 'razorpayOrderId',
-  eventRegistrations: 'registrationId', eventCheckIns: 'checkInId',
-  contactRequests: 'requestId', conversations: 'conversationId',
-  messages: 'messageId', whatsappConsents: 'legacyFirestoreId',
-  privacySettings: 'uid', favourites: 'legacyId', recentlyViewed: 'legacyId',
-  reports: 'reportId', notifications: 'notificationId',
-  notificationPreferences: 'uid', supportInquiries: 'inquiryId',
-  auditLogs: 'logId', processedWebhookEvents: 'eventId',
-};
-
-// ── Import one collection ─────────────────────────────────────────────────────
-
-async function importCollection(collectionName, Model, dryRun, log) {
-  const dataPath = path.join(__dirname, '..', 'migrations', 'data', `${collectionName}.json`);
-  if (!fs.existsSync(dataPath)) {
-    log.push({ collection: collectionName, status: 'skipped', reason: 'No export file found' });
-    console.log(`  ⚠️  ${collectionName}: no export file, skipping`);
-    return;
-  }
-
-  const docs  = JSON.parse(fs.readFileSync(dataPath, 'utf-8'));
-  const key   = UPSERT_KEY[collectionName] || 'legacyFirestoreId';
-  let inserted = 0, skipped = 0, errors = 0;
-
-  console.log(`  Importing ${collectionName}: ${docs.length} docs…`);
 
   for (const raw of docs) {
+    const sourceId = raw && raw._firestoreId;
     try {
-      const doc = transformDocument(collectionName, raw);
-      if (!doc[key]) {
-        console.warn(`    ⚠️  Missing upsert key "${key}" for doc ${raw._firestoreId}, skipping`);
-        skipped++;
+      const doc = transformDocument(collection, raw);
+      if (ids.has(sourceId)) {
+        entry.duplicateExportIds += 1;
+        entry.errors.push({ firestoreId: sourceId, error: 'Duplicate Firestore document ID in export.' });
+        continue;
+      }
+      ids.add(sourceId);
+      if (doc[key] === undefined || doc[key] === null || doc[key] === '') {
+        throw new Error(`Missing idempotency field "${key}".`);
+      }
+      const identity = `${key}:${String(doc[key])}`;
+      if (identities.has(identity)) {
+        entry.errors.push({ firestoreId: sourceId, error: `Duplicate exported identity ${identity}.` });
+        continue;
+      }
+      identities.add(identity);
+
+      const validationError = new Model(doc).validateSync();
+      if (validationError) throw validationError;
+      if (dryRun) continue;
+
+      const imported = await rawCollection.findOne({ legacyFirestoreId: sourceId }, { projection: { _id: 1 } });
+      if (imported) {
+        entry.alreadyImported += 1;
+        continue;
+      }
+      const existing = await rawCollection.findOne({ [key]: doc[key] }, { projection: { _id: 1, legacyFirestoreId: 1 } });
+      if (existing) {
+        if (existing.legacyFirestoreId === sourceId) entry.alreadyImported += 1;
+        else entry.existingRecords += 1;
         continue;
       }
 
-      if (dryRun) {
-        // Validate without writing
-        const instance = new Model(doc);
-        const err = instance.validateSync();
-        if (err) {
-          console.warn(`    ⚠️  Validation error for ${raw._firestoreId}: ${err.message}`);
-          errors++;
-        }
-        continue;
-      }
-
-      await Model.findOneAndUpdate(
-        { [key]: doc[key] },
-        { $setOnInsert: doc },   // only insert if not already present
-        { upsert: true, new: false }
-      );
-      inserted++;
+      await rawCollection.insertOne(doc);
+      entry.inserted += 1;
     } catch (err) {
-      console.error(`    ❌ ${raw._firestoreId}: ${err.message}`);
-      errors++;
+      if (!dryRun && err.code === 11000) {
+        const sameSource = await rawCollection.findOne({ legacyFirestoreId: sourceId }, { projection: { _id: 1 } });
+        if (sameSource) {
+          entry.alreadyImported += 1;
+          continue;
+        }
+      }
+      entry.errors.push({ firestoreId: sourceId || null, error: err.message });
     }
   }
 
-  log.push({ collection: collectionName, total: docs.length, inserted, skipped, errors, status: 'done' });
-  console.log(`  ✅ ${collectionName}: ${inserted} inserted, ${skipped} skipped, ${errors} errors`);
+  if (entry.errors.length) entry.status = 'failed';
+  report.collections[collection] = entry;
+  console.log(
+    `${entry.status === 'ok' ? 'OK' : 'FAIL'} ${collection}: ` +
+    `${entry.inserted} inserted, ${entry.alreadyImported} previously imported, ` +
+    `${entry.existingRecords} pre-existing conflicts, ${entry.errors.length} errors`
+  );
 }
 
-// ── Main ─────────────────────────────────────────────────────────────────────
+async function main(args = process.argv.slice(2)) {
+  const options = parseArgs(args);
+  const exportDir = resolveExportDir(options.exportDir);
+  const manifest = validateExport(exportDir);
+  const models = loadModels();
+  const collections = options.collection ? [options.collection] : COLLECTION_ORDER;
+  const report = {
+    runAt: new Date().toISOString(),
+    exportDir,
+    firestoreProjectId: manifest.projectId || null,
+    dryRun: options.dryRun,
+    status: 'ok',
+    collections: {},
+  };
 
-(async () => {
-  const args      = process.argv.slice(2);
-  const dryRun    = args.includes('--dry-run');
-  const targetCol = args.find(a => a.startsWith('--collection='))?.split('=')[1];
-
-  console.log(dryRun ? '🔍 DRY-RUN mode (no writes)' : '🚀 LIVE import mode');
-
+  if (!options.dryRun) await connectToDatabase();
   try {
-    await connectToDatabase();
-    const models = getModels();
-
-    const ORDER = [
-      'admins','appSettings','counters',
-      'users','profiles','profilePrivate','partnerPreferences',
-      'horoscopeDetails','horoscopeCompatibility',
-      'payments','eventPayments','eventRegistrations','eventCheckIns',
-      'contactRequests','conversations','messages',
-      'whatsappConsents','privacySettings',
-      'favourites','recentlyViewed',
-      'reports','notifications','notificationPreferences',
-      'supportInquiries','auditLogs','processedWebhookEvents',
-    ];
-
-    const collections = targetCol ? [targetCol] : ORDER;
-    const log = [];
-
-    for (const col of collections) {
-      if (!models[col]) { console.log(`  ⚠️  No model for "${col}", skipping`); continue; }
-      await importCollection(col, models[col], dryRun, log);
+    for (const collection of collections) {
+      if (!models[collection]) throw new Error(`No Mongoose model registered for ${collection}.`);
+      if (!manifest.collections[collection]) {
+        report.collections[collection] = {
+          collection,
+          status: 'failed',
+          errors: [{ error: 'Collection absent from export manifest.' }],
+        };
+        continue;
+      }
+      await importCollection({
+        collection,
+        Model: models[collection],
+        exportDir,
+        dryRun: options.dryRun,
+        report,
+        manifest,
+      });
     }
 
-    // Seed counters so new Matrimony IDs are higher than any migrated ID
-    if (!dryRun) {
-      const Profile = require('../models/Profile');
-      const maxId   = await Profile.findOne({ matrimonyId: { $ne: null } })
-                        .sort({ matrimonyId: -1 }).lean();
-      if (maxId?.matrimonyId) {
-        const seq = parseInt(maxId.matrimonyId.slice(6), 10) || 0;
-        await seedCounterIfNeeded(COUNTER_IDS.MATRIMONY, seq);
-        console.log(`\nℹ️  Counter seeded to ${seq} based on highest migrated matrimonyId: ${maxId.matrimonyId}`);
+    if (!options.dryRun) {
+      const Profile = models.profiles;
+      const profiles = await Profile.find(
+        { matrimonyId: { $type: 'string' } },
+        { matrimonyId: 1 }
+      ).lean();
+      const sequences = profiles
+        .map(profile => /^TM\d{4}(\d+)$/.exec(profile.matrimonyId))
+        .filter(Boolean)
+        .map(match => Number(match[1]));
+      if (sequences.length) {
+        await seedCounterIfNeeded(
+          COUNTER_IDS.MATRIMONY,
+          sequences.reduce((highest, sequence) => Math.max(highest, sequence), 0)
+        );
       }
     }
 
-    // Write report
-    const reportPath = path.join(__dirname, '..', 'migrations', 'data', 'import-report.json');
-    fs.writeFileSync(reportPath, JSON.stringify({ runAt: new Date().toISOString(), dryRun, log }, null, 2));
-    console.log(`\n✅ Import ${dryRun ? 'validation' : 'complete'}. Report: ${reportPath}`);
+    for (const collection of Object.keys(manifest.collections)) {
+      if (!models[collection] && !report.collections[collection]) {
+        report.collections[collection] = {
+          collection,
+          status: 'failed',
+          errors: [{ error: 'Exported Firestore collection has no Mongoose model mapping.' }],
+        };
+      }
+    }
 
-  } catch (err) {
-    console.error('❌ Import failed:', err.message);
-    process.exit(1);
+    const failed = Object.values(report.collections).some(result => result.status !== 'ok');
+    const errors = Object.values(report.collections).some(result => result.errors?.length);
+    report.status = failed || errors ? 'failed' : 'ok';
+    const reportPath = path.join(exportDir, options.dryRun ? 'dry-run-report.json' : 'import-report.json');
+    fs.writeFileSync(reportPath, JSON.stringify(report, null, 2), 'utf8');
+    console.log(`Import ${options.dryRun ? 'dry-run' : 'run'} ${report.status}. Report: ${reportPath}`);
+    if (report.status !== 'ok') process.exitCode = 1;
+    return report;
   } finally {
-    await mongoose.disconnect();
+    if (!options.dryRun && mongoose.connection.readyState !== 0) await mongoose.disconnect();
   }
-})();
+}
+
+if (require.main === module) {
+  main().catch((err) => {
+    console.error('MongoDB import failed:', err.message);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = {
+  main,
+  parseArgs,
+  resolveExportDir,
+  transformDocument,
+  importCollection,
+  validateExport,
+  validateExportFile,
+};
