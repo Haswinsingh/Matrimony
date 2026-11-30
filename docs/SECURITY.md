@@ -31,6 +31,13 @@
 - **Mass-Assignment Prevention**: Step schemas use Zod `discriminatedUnion` and explicit field assignment; `role`, `approvalStatus`, `membershipTier`, and `isVerified` cannot be modified via registration APIs.
 - **File Signature & Upload Hardening**: Uploaded images and horoscope documents are held in `multer.memoryStorage()` (5 MB limit, 1 file per request) and validated against actual file magic bytes (`JPEG`, `PNG`, `WEBP`, `PDF`) before being streamed to Cloudinary.
 
+## Implemented Discovery & Interaction Security (Phase 7)
+
+- **Approval & Discovery Filtering**: Search and recommendations only return `APPROVED`, non-deleted, discoverable profiles and always exclude the authenticated viewer and any mutually blocked users.
+- **ReDoS & Query Complexity Protection**: Regex search inputs are escaped (`escapeRegex`) and pagination is capped at `limit <= 24`. Dedicated `searchLimiter` and `interactionLimiter` rate limits protect discovery endpoints.
+- **Contact & Horoscope Authorization**: Private contact details (`PrivateProfile`) are only returned when an `ACCEPTED` interest exists between the two members and `contactVisibility !== 'HIDDEN'`.
+- **Interest Ownership & Block Enforcement**: Only the sender can withdraw an interest, only the receiver can accept/reject it, and blocked members cannot view profiles or send interests.
+
 ## Upcoming Security Phases
 
 - **Phase 2**: Separate `users`, `profiles`, and `privateProfiles` collections; explicit DTOs to prevent raw Mongoose document exposure.

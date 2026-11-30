@@ -413,5 +413,136 @@
       "UTHIRATTATHI": "Uthirattathi (உத்திரட்டாதி)",
       "REVATHI": "Revathi (ரேவதி)"
     }
+  },
+  "dash": {
+    "saveChanges": "Save Changes",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "nav": {
+      "overview": "Overview",
+      "profile": "My Profile",
+      "preferences": "Partner Preferences",
+      "horoscope": "Horoscope",
+      "photos": "My Photos",
+      "shortlists": "Shortlisted Profiles",
+      "interests": "Interests",
+      "notifications": "Notifications",
+      "privacy": "Privacy Settings",
+      "settings": "Account Settings",
+      "logout": "Logout"
+    },
+    "overview": {
+      "lastUpdated": "Last updated",
+      "profileCompletion": "Profile Completion",
+      "approvalStatus": "Approval Status",
+      "membership": "Membership",
+      "visibility": "Profile Visibility",
+      "photosCount": "Uploaded Photos",
+      "quickActions": "Quick Actions"
+    },
+    "profile": {
+      "aboutMe": "About Me",
+      "saved": "Profile updated successfully."
+    },
+    "preferences": {
+      "saved": "Partner preferences updated."
+    },
+    "horoscope": {
+      "saved": "Horoscope details updated."
+    },
+    "photos": {
+      "emptyTitle": "No photos uploaded yet",
+      "setPrimary": "Set as primary photo",
+      "reordered": "Photos reordered successfully.",
+      "deleted": "Photo deleted.",
+      "deleteTitle": "Delete Photo",
+      "deleteConfirm": "Are you sure you want to delete this photo from your profile?"
+    },
+    "privacy": {
+      "profileVisibility": "Profile Visibility",
+      "contactVisibility": "Contact Visibility",
+      "membersOnly": "Verified Members Only",
+      "publicSummary": "Public Summary",
+      "mutualOnly": "Mutual Interest Accepted Only",
+      "hidden": "Hidden",
+      "showPhotos": "Allow approved photos to be visible to members",
+      "showHoroscope": "Allow horoscope details to be visible to members",
+      "discoverable": "Include my profile in partner search results",
+      "saved": "Privacy settings updated."
+    },
+    "settings": {
+      "changePassword": "Change Password",
+      "currentPassword": "Current Password",
+      "updatePassword": "Update Password",
+      "passwordUpdated": "Password changed. Please log in again.",
+      "sessionsTitle": "Active Sessions",
+      "activeSessions": "You currently have {{count}} active session(s).",
+      "logoutAllConfirm": "This will sign you out of all browsers and devices.",
+      "deactivateTitle": "Deactivate Account",
+      "deactivateDesc": "Requesting deactivation hides your profile from search and revokes all active sessions.",
+      "deactivatePlaceholder": "Optional reason for deactivation",
+      "deactivateButton": "Request Account Deactivation",
+      "deactivateConfirm": "Are you sure you want to deactivate your account and sign out?"
+    },
+    "emptySections": {
+      "shortlistsDesc": "Profiles you shortlist during partner search will appear here.",
+      "interestsDesc": "Sent and received marriage interests will appear here.",
+      "notificationsDesc": "Account and match notifications will appear here."
+    }
+  },
+  "discovery": {
+    "searchNav": "Partner Search",
+    "matchesNav": "Recommended Matches",
+    "blocksNav": "Blocked Profiles",
+    "searchTitle": "Advanced Partner Search",
+    "resetFilters": "Reset Filters",
+    "any": "Any",
+    "sortBy": "Sort By",
+    "sortNewest": "Recently Joined",
+    "sortAgeAsc": "Age: Low to High",
+    "sortAgeDesc": "Age: High to Low",
+    "sortIncomeDesc": "Income: High to Low",
+    "noResultsTitle": "No matching profiles found",
+    "noResultsDesc": "Try adjusting your search filters to discover more verified profiles.",
+    "viewProfile": "View Full Profile",
+    "matchesTitle": "Recommended Matches",
+    "matchesSubtitle": "Ranked by alignment with your saved partner preferences (not a marriage probability).",
+    "matchScore": "Preference Match",
+    "matchedFactors": "Matching Criteria",
+    "differingFactors": "Differing Criteria",
+    "sendInterest": "Send Interest",
+    "shortlist": "Shortlist",
+    "shortlisted": "Shortlisted",
+    "report": "Report",
+    "block": "Block",
+    "shortlistAdded": "Profile added to your shortlist.",
+    "shortlistRemoved": "Profile removed from shortlist.",
+    "interestSent": "Interest sent successfully.",
+    "interestWithdrawn": "Interest withdrawn.",
+    "interestAccepted": "Interest accepted.",
+    "interestRejected": "Interest declined.",
+    "sentInterests": "Sent Interests",
+    "receivedInterests": "Received Interests",
+    "withdraw": "Withdraw",
+    "accept": "Accept",
+    "reject": "Decline",
+    "blockedProfiles": "Blocked Profiles",
+    "noBlockedDesc": "You have not blocked any profiles.",
+    "unblock": "Unblock",
+    "unblocked": "Member unblocked.",
+    "blockTitle": "Block Member",
+    "blockConfirm": "Blocking this member prevents all further interactions and hides their profile.",
+    "reportTitle": "Report Profile",
+    "reportReason": "Reason",
+    "reportDetails": "Additional Details (Optional)",
+    "submitReport": "Submit Report",
+    "authorizedContact": "Authorized Contact Details",
+    "reasons": {
+      "FAKE_PROFILE": "Fake or Impersonated Profile",
+      "INAPPROPRIATE_CONTENT": "Inappropriate Content",
+      "HARASSMENT": "Harassment",
+      "SCAM_OR_SOLICITATION": "Scam or Commercial Solicitation",
+      "OTHER": "Other"
+    }
   }
 }

@@ -20,3 +20,17 @@ export {
   type OtpPurpose,
   type OtpChannel,
 } from './OtpVerification.model';
+export { Shortlist, type IShortlist } from './Shortlist.model';
+export { Interest, type IInterest, type InterestStatus } from './Interest.model';
+export { Block, type IBlock } from './Block.model';
+export {
+  ProfileReport,
+  type IProfileReport,
+  type ReportReason,
+  type ReportReviewStatus,
+} from './ProfileReport.model';
+export {
+  Notification,
+  type INotification,
+  type NotificationType,
+} from './Notification.model';

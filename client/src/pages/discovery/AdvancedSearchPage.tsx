@@ -1,0 +1,234 @@
+import { RotateCcw, Search } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button } from '../../components/ui/Button';
+import { ErrorState } from '../../components/ui/ErrorState';
+import { Input } from '../../components/ui/Input';
+import { Select } from '../../components/ui/Select';
+import { api } from '../../services/api';
+import { TAMIL_NAKSHATRAS, TAMIL_RASIS } from '../../validations/registration';
+import { SearchResultsPage, type MemberSummaryItem } from './SearchResultsPage';
+
+const INITIAL_FILTERS = {
+  gender: '',
+  ageMin: '',
+  ageMax: '',
+  heightMin: '',
+  heightMax: '',
+  religion: '',
+  caste: '',
+  motherTongue: '',
+  maritalStatus: '',
+  education: '',
+  occupation: '',
+  minIncome: '',
+  country: '',
+  state: '',
+  district: '',
+  city: '',
+  rasi: '',
+  nakshatra: '',
+  dosham: '',
+  sort: 'newest',
+};
+
+export function AdvancedSearchPage() {
+  const { t } = useTranslation();
+  const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [items, setItems] = useState<MemberSummaryItem[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  const runSearch = async (targetPage = 1, activeFilters = filters) => {
+    setLoading(true);
+    setError(false);
+    try {
+      const params: Record<string, string | number> = { page: targetPage, limit: 12 };
+      Object.entries(activeFilters).forEach(([key, val]) => {
+        if (val !== '') params[key] = val;
+      });
+      const res = await api.get('/search', { params });
+      setItems(res.data.data ?? []);
+      setPage(res.data.meta?.page ?? targetPage);
+      setTotalPages(res.data.meta?.totalPages ?? 1);
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void runSearch(1, INITIAL_FILTERS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    void runSearch(1, filters);
+  };
+
+  const handleReset = () => {
+    setFilters(INITIAL_FILTERS);
+    void runSearch(1, INITIAL_FILTERS);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white rounded-2xl border border-[#D4AF37]/30 p-6 shadow-sm space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-serif font-bold text-[#6B1D2F]">
+            {t('discovery.searchTitle')}
+          </h1>
+          <Button variant="ghost" size="sm" onClick={handleReset}>
+            <RotateCcw className="w-4 h-4" />
+            <span>{t('discovery.resetFilters')}</span>
+          </Button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <Select
+              label={t('search.lookingFor')}
+              value={filters.gender}
+              onChange={(e) => setFilters({ ...filters, gender: e.target.value })}
+              options={[
+                { value: '', label: t('discovery.any') },
+                { value: 'FEMALE', label: t('search.bride') },
+                { value: 'MALE', label: t('search.groom') },
+              ]}
+            />
+            <Input
+              label={t('search.ageFrom')}
+              type="number"
+              value={filters.ageMin}
+              onChange={(e) => setFilters({ ...filters, ageMin: e.target.value })}
+            />
+            <Input
+              label={t('search.ageTo')}
+              type="number"
+              value={filters.ageMax}
+              onChange={(e) => setFilters({ ...filters, ageMax: e.target.value })}
+            />
+            <Select
+              label={t('reg.maritalStatus')}
+              value={filters.maritalStatus}
+              onChange={(e) => setFilters({ ...filters, maritalStatus: e.target.value })}
+              options={[
+                { value: '', label: t('discovery.any') },
+                { value: 'NEVER_MARRIED', label: t('reg.neverMarried') },
+                { value: 'DIVORCED', label: t('reg.divorced') },
+                { value: 'WIDOWED', label: t('reg.widowed') },
+              ]}
+            />
+            <Input
+              label={t('reg.religion')}
+              value={filters.religion}
+              onChange={(e) => setFilters({ ...filters, religion: e.target.value })}
+            />
+            <Input
+              label={t('reg.caste')}
+              value={filters.caste}
+              onChange={(e) => setFilters({ ...filters, caste: e.target.value })}
+            />
+            <Input
+              label={t('reg.motherTongue')}
+              value={filters.motherTongue}
+              onChange={(e) => setFilters({ ...filters, motherTongue: e.target.value })}
+            />
+            <Input
+              label={t('reg.qualification')}
+              value={filters.education}
+              onChange={(e) => setFilters({ ...filters, education: e.target.value })}
+            />
+            <Input
+              label={t('reg.occupation')}
+              value={filters.occupation}
+              onChange={(e) => setFilters({ ...filters, occupation: e.target.value })}
+            />
+            <Input
+              label={t('reg.prefMinIncome')}
+              type="number"
+              value={filters.minIncome}
+              onChange={(e) => setFilters({ ...filters, minIncome: e.target.value })}
+            />
+            <Input
+              label={t('reg.state')}
+              value={filters.state}
+              onChange={(e) => setFilters({ ...filters, state: e.target.value })}
+            />
+            <Input
+              label={t('reg.city')}
+              value={filters.city}
+              onChange={(e) => setFilters({ ...filters, city: e.target.value })}
+            />
+            <Select
+              label={t('horoscope.rasi')}
+              value={filters.rasi}
+              onChange={(e) => setFilters({ ...filters, rasi: e.target.value })}
+              options={[
+                { value: '', label: t('discovery.any') },
+                ...TAMIL_RASIS.map((r) => ({ value: r, label: t(`horoscope.rasis.${r}`) })),
+              ]}
+            />
+            <Select
+              label={t('horoscope.nakshatra')}
+              value={filters.nakshatra}
+              onChange={(e) => setFilters({ ...filters, nakshatra: e.target.value })}
+              options={[
+                { value: '', label: t('discovery.any') },
+                ...TAMIL_NAKSHATRAS.map((n) => ({
+                  value: n,
+                  label: t(`horoscope.nakshatras.${n}`),
+                })),
+              ]}
+            />
+            <Select
+              label={t('horoscope.dosham')}
+              value={filters.dosham}
+              onChange={(e) => setFilters({ ...filters, dosham: e.target.value })}
+              options={[
+                { value: '', label: t('discovery.any') },
+                { value: 'NONE', label: t('horoscope.doshams.NONE') },
+                { value: 'SEVVAI', label: t('horoscope.doshams.SEVVAI') },
+                { value: 'RAHU_KETU', label: t('horoscope.doshams.RAHU_KETU') },
+              ]}
+            />
+            <Select
+              label={t('discovery.sortBy')}
+              value={filters.sort}
+              onChange={(e) => setFilters({ ...filters, sort: e.target.value })}
+              options={[
+                { value: 'newest', label: t('discovery.sortNewest') },
+                { value: 'age_asc', label: t('discovery.sortAgeAsc') },
+                { value: 'age_desc', label: t('discovery.sortAgeDesc') },
+                { value: 'income_desc', label: t('discovery.sortIncomeDesc') },
+              ]}
+            />
+          </div>
+
+          <div className="flex justify-end">
+            <Button type="submit">
+              <Search className="w-4 h-4" />
+              <span>{t('search.searchButton')}</span>
+            </Button>
+          </div>
+        </form>
+      </div>
+
+      {error ? (
+        <ErrorState onRetry={() => void runSearch(page, filters)} />
+      ) : (
+        <SearchResultsPage
+          items={items}
+          loading={loading}
+          page={page}
+          totalPages={totalPages}
+          onPageChange={(nextPage) => void runSearch(nextPage, filters)}
+        />
+      )}
+    </div>
+  );
+}

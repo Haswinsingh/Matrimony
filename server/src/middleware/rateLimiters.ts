@@ -35,3 +35,25 @@ export const otpLimiter = rateLimit({
     message: 'Too many OTP requests. Please wait before trying again.',
   },
 });
+
+export const searchLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: isTest ? 500 : 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many search requests. Please slow down.',
+  },
+});
+
+export const interactionLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isTest ? 500 : 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many interaction requests. Please try again later.',
+  },
+});

@@ -30,6 +30,8 @@ export interface IUser extends Document {
   passwordChangedAt?: Date;
   registrationStep: number;
   registrationCompleted: boolean;
+  deactivationRequestedAt?: Date;
+  deactivationReason?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -113,6 +115,8 @@ const userSchema = new Schema<IUser>(
     passwordChangedAt: { type: Date, select: false },
     registrationStep: { type: Number, min: 1, max: 8, default: 1 },
     registrationCompleted: { type: Boolean, default: false },
+    deactivationRequestedAt: { type: Date },
+    deactivationReason: { type: String, trim: true, maxlength: 500 },
   },
   {
     timestamps: true,

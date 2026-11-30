@@ -16,6 +16,8 @@ A production-ready, security-first Tamil Matrimony web and PWA platform built wi
 - **Phase 3**: Full authentication & authorization system (bcrypt hashing, short-lived JWTs, refresh token rotation with reuse detection, CSRF double-submit protection, OTP verification with expiry/attempt limits, account lockout, RBAC, one-time `SUPER_ADMIN` provisioning, and React auth UI with silent refresh).
 - **Phase 4**: Complete Tamil Matrimony design system (`#6B1D2F`, `#FAF6F0`, `#D4AF37`, `#221F1F`), reusable UI components, responsive `Navbar`/`MobileNavigation`/`Footer`, full bilingual (`en`/`ta`) homepage, 7 public pages, and upgraded Auth UI.
 - **Phase 5**: 8-step matrimonial registration wizard (`RegistrationWizard`, `StepProgress`), bilingual Tamil/English Rasi/Nakshatra/Dosham selectors, Cloudinary + magic-byte file upload validation, save & resume progress, and admin approval submission.
+- **Phase 6**: Member Dashboard with responsive 11-item sidebar (`DashboardLayout`), Overview stats, My Profile editor, Partner Preferences, Horoscope management, Photo manager, Privacy Settings, and Account Settings (password change, active sessions, deactivation request).
+- **Phase 7**: Advanced Partner Search (16+ filters, sorting, pagination), weighted preference-alignment matching engine, Profile Details with mutual-acceptance contact authorization, Shortlists, Interests (send/withdraw/accept/reject + notifications), Block/Unblock, and Profile Reporting.
 
 ## Quick Start
 

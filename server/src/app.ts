@@ -10,6 +10,16 @@ import healthRoutes from './routes/health.routes';
 import authRoutes from './routes/auth.routes';
 import adminRoutes from './routes/admin.routes';
 import registrationRoutes from './routes/registration.routes';
+import profilesRoutes from './routes/profiles.routes';
+import preferencesRoutes from './routes/preferences.routes';
+import horoscopeRoutes from './routes/horoscope.routes';
+import usersRoutes from './routes/users.routes';
+import searchRoutes from './routes/search.routes';
+import matchesRoutes from './routes/matches.routes';
+import shortlistsRoutes from './routes/shortlists.routes';
+import interestsRoutes from './routes/interests.routes';
+import blocksRoutes from './routes/blocks.routes';
+import reportsRoutes from './routes/reports.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -62,6 +72,16 @@ export function createApp(): Express {
   app.use(`${apiPrefix}/auth`, authRoutes);
   app.use(`${apiPrefix}/admin`, adminRoutes);
   app.use(`${apiPrefix}/registration`, registrationRoutes);
+  app.use(`${apiPrefix}/profiles`, profilesRoutes);
+  app.use(`${apiPrefix}/preferences`, preferencesRoutes);
+  app.use(`${apiPrefix}/horoscope`, horoscopeRoutes);
+  app.use(`${apiPrefix}/users`, usersRoutes);
+  app.use(`${apiPrefix}/search`, searchRoutes);
+  app.use(`${apiPrefix}/matches`, matchesRoutes);
+  app.use(`${apiPrefix}/shortlists`, shortlistsRoutes);
+  app.use(`${apiPrefix}/interests`, interestsRoutes);
+  app.use(`${apiPrefix}/blocks`, blocksRoutes);
+  app.use(`${apiPrefix}/reports`, reportsRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -56,6 +56,8 @@ export interface IProfile extends Document {
     showPhotosToAll: boolean;
     showHoroscopeToAll: boolean;
     profileVisibility: 'PUBLIC' | 'MEMBERS_ONLY' | 'HIDDEN';
+    contactVisibility: 'MUTUAL_ACCEPT_ONLY' | 'HIDDEN';
+    discoverableInSearch: boolean;
   };
   termsAccepted: boolean;
   termsAcceptedAt?: Date;
@@ -170,6 +172,12 @@ const profileSchema = new Schema<IProfile>(
         enum: ['PUBLIC', 'MEMBERS_ONLY', 'HIDDEN'],
         default: 'MEMBERS_ONLY',
       },
+      contactVisibility: {
+        type: String,
+        enum: ['MUTUAL_ACCEPT_ONLY', 'HIDDEN'],
+        default: 'MUTUAL_ACCEPT_ONLY',
+      },
+      discoverableInSearch: { type: Boolean, default: true },
     },
     termsAccepted: { type: Boolean, default: false },
     termsAcceptedAt: { type: Date },

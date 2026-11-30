@@ -46,4 +46,11 @@
 
 ## Planned Collections (Upcoming Phases)
 
-- `subscriptions`, `payments`, `shortlists`, `interests`, `conversations`, `notifications`, `reports`, `otpVerifications`
+- `subscriptions`, `payments`, `conversations`
+
+### Phase 7 Collections Implemented
+- `shortlists` (`Shortlist`): `{ userId, targetUserId }` with unique index `{ userId: 1, targetUserId: 1 }`.
+- `interests` (`Interest`): `{ senderId, receiverId, status, message, respondedAt }` with partial unique index for active (`PENDING` / `ACCEPTED`) interests.
+- `blocks` (`Block`): `{ blockerId, blockedUserId }` with unique index `{ blockerId: 1, blockedUserId: 1 }`.
+- `reports` (`ProfileReport`): `{ reporterId, reportedUserId, reason, details, status, reviewedBy, reviewedAt, resolutionNotes }`.
+- `notifications` (`Notification`): `{ userId, type, title, message, relatedUserId, isRead }`.
