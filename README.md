@@ -1,35 +1,37 @@
-# Tamil Community Matrimony Platform
+# Tamil Matrimony Platform
 
-A full-stack, bilingual (Tamil & English) Tamil Community Matrimony platform with Responsive Web, Installable PWA, Capacitor Android app, Admin Dashboard, Razorpay payment verification, and Firebase backend.
+A production-ready, security-first Tamil Matrimony web and PWA platform built with React, TypeScript, Tailwind CSS, Node.js, Express, and MongoDB Atlas.
 
 ## Project Structure
 
-```
-matrimony/
-├── docs/
-│   ├── ARCHITECTURE.md           # System architecture & key design decisions
-│   ├── FIRESTORE_SCHEMA.md       # Complete schemas for all 13+ collections & indexes
-│   ├── SECURITY.md               # RBAC, Firestore/Storage rules, PII & payment security
-│   ├── BACKUP_AND_RECOVERY.md    # Backup, recovery, and audit retention plan
-│   └── ROADMAP.md                # 4-phase development roadmap
-├── shared/
-│   └── types/
-│       └── domain.ts             # Shared TypeScript domain contracts (frontend + backend)
-├── firebase/
-│   ├── firebase.json             # Hosting, Functions, Firestore, Storage, Emulator config
-│   ├── firestore.rules           # Least-privilege Firestore Security Rules
-│   ├── firestore.indexes.json    # Composite search & queue indexes
-│   └── storage.rules             # Media & horoscope Storage Security Rules
-├── frontend/                     # Vite + React + TypeScript + Tailwind + PWA + Capacitor
-├── functions/                    # Firebase Cloud Functions v2 (TypeScript)
-├── android/                      # Capacitor Android native wrapper (generated in Phase 4)
-├── .env.example                  # Required environment variables template
-└── .gitignore
-```
+- `client/` — React + Vite + TypeScript + Tailwind CSS + PWA frontend
+- `server/` — Node.js + Express + TypeScript REST API backend
+- `shared/` — Shared TypeScript domain contracts
+- `docs/` — Architecture, database schema, API, security, and deployment documentation
+
+## Implemented Phases
+
+- **Phase 1**: Monorepo initialization, Express + TypeScript security baseline, React + Vite + Tailwind + PWA + i18n (`en`/`ta`) frontend shell.
+- **Phase 2**: MongoDB Atlas connection pooling (`server/src/config/database.ts`), 7 core Mongoose schemas (`User`, `Profile`, `PrivateProfile`, `PartnerPreferences`, `HoroscopeDetails`, `MatrimonyCounter`, `AdminLog`), explicit response DTOs, and isolated `mongodb-memory-server` test suite.
+
+## Quick Start
+
+1. Copy `.env.example` to `server/.env` and `client/.env` and fill in your values.
+2. Install dependencies:
+   - `npm --prefix server install`
+   - `npm --prefix client install`
+3. Run development servers:
+   - `npm run dev:server`
+   - `npm run dev:client`
+4. Run builds and tests:
+   - `npm run build`
+   - `npm test`
 
 ## Documentation
-- [System Architecture](docs/ARCHITECTURE.md)
-- [Firestore Schema & Indexes](docs/FIRESTORE_SCHEMA.md)
-- [Security Requirements](docs/SECURITY.md)
-- [Backup & Recovery](docs/BACKUP_AND_RECOVERY.md)
-- [Development Roadmap](docs/ROADMAP.md)
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Database Schema](docs/DATABASE_SCHEMA.md)
+- [API Documentation](docs/API_DOCUMENTATION.md)
+- [Security](docs/SECURITY.md)
+- [Deployment](docs/DEPLOYMENT.md)
+- [Environment Setup](docs/ENVIRONMENT_SETUP.md)
