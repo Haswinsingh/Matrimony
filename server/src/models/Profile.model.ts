@@ -13,33 +13,42 @@ export interface IProfile extends Document {
   matrimonyId: string;
   gender: Gender;
   fullName: string;
-  dateOfBirth: Date;
-  age: number;
-  heightCm: number;
-  maritalStatus: 'NEVER_MARRIED' | 'DIVORCED' | 'WIDOWED' | 'AWAITING_DIVORCE';
-  religion: string;
-  caste: string;
+  dateOfBirth?: Date;
+  age?: number;
+  heightCm?: number;
+  weightKg?: number;
+  physicalStatus?: 'NORMAL' | 'DIFFERENTLY_ABLED';
+  maritalStatus?: 'NEVER_MARRIED' | 'DIVORCED' | 'WIDOWED' | 'AWAITING_DIVORCE';
+  religion?: string;
+  caste?: string;
   subCaste?: string;
   motherTongue: string;
-  nativePlace: string;
-  nativeDistrict: string;
+  nativePlace?: string;
+  nativeDistrict?: string;
   currentLocation: {
-    city: string;
-    state: string;
+    city?: string;
+    district?: string;
+    state?: string;
     country: string;
   };
-  education: string;
+  educationLevel?: string;
+  education?: string;
   college?: string;
-  occupation: string;
+  occupation?: string;
   company?: string;
   annualIncomeInr: number;
   workLocation?: string;
   familyDetails: {
+    fatherName?: string;
     fatherOccupation?: string;
+    motherName?: string;
     motherOccupation?: string;
+    brothersCount?: number;
+    sistersCount?: number;
     siblings?: string;
     familyType?: 'NUCLEAR' | 'JOINT';
     familyStatus?: 'MIDDLE_CLASS' | 'UPPER_MIDDLE' | 'AFFLUENT';
+    familyDescription?: string;
   };
   aboutMe?: string;
   photos: IProfilePhoto[];
@@ -48,6 +57,9 @@ export interface IProfile extends Document {
     showHoroscopeToAll: boolean;
     profileVisibility: 'PUBLIC' | 'MEMBERS_ONLY' | 'HIDDEN';
   };
+  termsAccepted: boolean;
+  termsAcceptedAt?: Date;
+  submittedAt?: Date;
   approvalStatus: ProfileApprovalStatus;
   isVerified: boolean;
   membershipTier: MembershipTier;
@@ -85,50 +97,61 @@ const profileSchema = new Schema<IProfile>(
       minlength: 2,
       maxlength: 100,
     },
-    dateOfBirth: {
-      type: Date,
-      required: [true, 'Date of birth is required'],
-    },
+    dateOfBirth: { type: Date },
     age: {
       type: Number,
-      required: true,
       min: [18, 'Minimum age is 18'],
       max: [90, 'Maximum age is 90'],
     },
     heightCm: {
       type: Number,
-      required: true,
       min: [120, 'Height must be at least 120 cm'],
       max: [230, 'Height must not exceed 230 cm'],
+    },
+    weightKg: {
+      type: Number,
+      min: [30, 'Weight must be at least 30 kg'],
+      max: [200, 'Weight must not exceed 200 kg'],
+    },
+    physicalStatus: {
+      type: String,
+      enum: ['NORMAL', 'DIFFERENTLY_ABLED'],
+      default: 'NORMAL',
     },
     maritalStatus: {
       type: String,
       enum: ['NEVER_MARRIED', 'DIVORCED', 'WIDOWED', 'AWAITING_DIVORCE'],
-      required: true,
     },
-    religion: { type: String, required: true, trim: true },
-    caste: { type: String, required: true, trim: true },
+    religion: { type: String, trim: true },
+    caste: { type: String, trim: true },
     subCaste: { type: String, trim: true },
-    motherTongue: { type: String, required: true, trim: true, default: 'Tamil' },
-    nativePlace: { type: String, required: true, trim: true },
-    nativeDistrict: { type: String, required: true, trim: true },
+    motherTongue: { type: String, trim: true, default: 'Tamil' },
+    nativePlace: { type: String, trim: true },
+    nativeDistrict: { type: String, trim: true },
     currentLocation: {
-      city: { type: String, required: true, trim: true },
-      state: { type: String, required: true, trim: true },
-      country: { type: String, required: true, trim: true, default: 'India' },
+      city: { type: String, trim: true },
+      district: { type: String, trim: true },
+      state: { type: String, trim: true },
+      country: { type: String, trim: true, default: 'India' },
     },
-    education: { type: String, required: true, trim: true },
+    educationLevel: { type: String, trim: true },
+    education: { type: String, trim: true },
     college: { type: String, trim: true },
-    occupation: { type: String, required: true, trim: true },
+    occupation: { type: String, trim: true },
     company: { type: String, trim: true },
     annualIncomeInr: { type: Number, min: 0, default: 0 },
     workLocation: { type: String, trim: true },
     familyDetails: {
-      fatherOccupation: { type: String, trim: true },
-      motherOccupation: { type: String, trim: true },
+      fatherName: { type: String, trim: true, maxlength: 100 },
+      fatherOccupation: { type: String, trim: true, maxlength: 100 },
+      motherName: { type: String, trim: true, maxlength: 100 },
+      motherOccupation: { type: String, trim: true, maxlength: 100 },
+      brothersCount: { type: Number, min: 0, max: 20, default: 0 },
+      sistersCount: { type: Number, min: 0, max: 20, default: 0 },
       siblings: { type: String, trim: true },
       familyType: { type: String, enum: ['NUCLEAR', 'JOINT'] },
       familyStatus: { type: String, enum: ['MIDDLE_CLASS', 'UPPER_MIDDLE', 'AFFLUENT'] },
+      familyDescription: { type: String, trim: true, maxlength: 1000 },
     },
     aboutMe: { type: String, trim: true, maxlength: 1000 },
     photos: [
@@ -148,6 +171,9 @@ const profileSchema = new Schema<IProfile>(
         default: 'MEMBERS_ONLY',
       },
     },
+    termsAccepted: { type: Boolean, default: false },
+    termsAcceptedAt: { type: Date },
+    submittedAt: { type: Date },
     approvalStatus: {
       type: String,
       enum: ['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED'],

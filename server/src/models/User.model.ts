@@ -111,7 +111,7 @@ const userSchema = new Schema<IUser>(
     failedLoginAttempts: { type: Number, default: 0, select: false },
     lockUntil: { type: Date, select: false },
     passwordChangedAt: { type: Date, select: false },
-    registrationStep: { type: Number, min: 1, max: 7, default: 1 },
+    registrationStep: { type: Number, min: 1, max: 8, default: 1 },
     registrationCompleted: { type: Boolean, default: false },
   },
   {

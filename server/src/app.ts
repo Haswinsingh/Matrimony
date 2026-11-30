@@ -7,6 +7,9 @@ import { env } from './config/env';
 import { errorHandler } from './middleware/errorHandler';
 import { notFoundHandler } from './middleware/notFound';
 import healthRoutes from './routes/health.routes';
+import authRoutes from './routes/auth.routes';
+import adminRoutes from './routes/admin.routes';
+import registrationRoutes from './routes/registration.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -56,6 +59,9 @@ export function createApp(): Express {
 
   const apiPrefix = `/api/${env.API_VERSION}`;
   app.use(`${apiPrefix}/health`, healthRoutes);
+  app.use(`${apiPrefix}/auth`, authRoutes);
+  app.use(`${apiPrefix}/admin`, adminRoutes);
+  app.use(`${apiPrefix}/registration`, registrationRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

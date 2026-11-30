@@ -13,6 +13,9 @@ A production-ready, security-first Tamil Matrimony web and PWA platform built wi
 
 - **Phase 1**: Monorepo initialization, Express + TypeScript security baseline, React + Vite + Tailwind + PWA + i18n (`en`/`ta`) frontend shell.
 - **Phase 2**: MongoDB Atlas connection pooling (`server/src/config/database.ts`), 7 core Mongoose schemas (`User`, `Profile`, `PrivateProfile`, `PartnerPreferences`, `HoroscopeDetails`, `MatrimonyCounter`, `AdminLog`), explicit response DTOs, and isolated `mongodb-memory-server` test suite.
+- **Phase 3**: Full authentication & authorization system (bcrypt hashing, short-lived JWTs, refresh token rotation with reuse detection, CSRF double-submit protection, OTP verification with expiry/attempt limits, account lockout, RBAC, one-time `SUPER_ADMIN` provisioning, and React auth UI with silent refresh).
+- **Phase 4**: Complete Tamil Matrimony design system (`#6B1D2F`, `#FAF6F0`, `#D4AF37`, `#221F1F`), reusable UI components, responsive `Navbar`/`MobileNavigation`/`Footer`, full bilingual (`en`/`ta`) homepage, 7 public pages, and upgraded Auth UI.
+- **Phase 5**: 8-step matrimonial registration wizard (`RegistrationWizard`, `StepProgress`), bilingual Tamil/English Rasi/Nakshatra/Dosham selectors, Cloudinary + magic-byte file upload validation, save & resume progress, and admin approval submission.
 
 ## Quick Start
 

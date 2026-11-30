@@ -16,6 +16,21 @@
 - **Field-Level Projection & DTOs**: `passwordHash`, `refreshTokenHashes`, `failedLoginAttempts`, `lockUntil`, `passwordChangedAt`, and `adminNotes` use `select: false`. Explicit DTO mappers (`toSafeUserDTO`, `toPublicProfileDTO`, `toAuthorizedPrivateProfileDTO` in `server/src/utils/dto.ts`) ensure raw Mongoose documents are never exposed to the client.
 - **Unique & Atomic Constraints**: Unique indexes on `email`, `mobile`, and `matrimonyId` prevent duplicate accounts; `MatrimonyCounter` uses atomic `$inc` to prevent ID collisions under concurrency.
 
+## Implemented Authentication & Authorization Security (Phase 3)
+
+- **Password Hashing**: `bcryptjs` (cost 12 in production/dev) with strong password policy (8+ chars, upper, lower, digit, special char).
+- **Brute-Force & Account Enumeration Protection**: Constant-time dummy hash check when an account is not found; generic `"Invalid credentials"` responses; 15-minute account lockout after 5 failed login attempts; per-endpoint rate limiting (`loginLimiter`, `registerLimiter`, `otpLimiter`).
+- **JWT & Refresh Token Rotation**: Short-lived `HS256` access tokens validated against `issuer`, `audience`, `exp`, and `passwordChangedAt`. Opaque refresh tokens stored as SHA-256 hashes in MongoDB within a `familyId` inside `httpOnly`, `SameSite=Lax`, `Secure` (production) cookies. Replaying a rotated refresh token triggers automatic revocation of the entire token family.
+- **CSRF Protection**: Double-submit `tm_csrf_token` cookie + `X-CSRF-Token` header verification on cookie-authenticated state-changing endpoints (`/refresh`, `/logout`, `/logout-all`).
+- **OTP Security**: Cryptographically random 6-digit OTPs stored as HMAC-SHA256 hashes (`OTP_SECRET`) with 10-minute expiry, 5-attempt lockout, and single-use consumption. OTPs are never returned in API responses or production logs.
+- **RBAC & SUPER_ADMIN Provisioning**: `USER`, `ADMIN`, `SUPER_ADMIN` roles verified on the backend via `authenticate` and `requireRoles`. Public registration hardcodes `USER` role. `SUPER_ADMIN` is provisioned via a one-time server-side script (`server/src/scripts/provisionSuperAdmin.ts`) that locks after first use.
+
+## Implemented Registration & Upload Security (Phase 5)
+
+- **Strict Ownership (IDOR Prevention)**: All `/api/v1/registration/*` endpoints derive the target user exclusively from `req.user.id` and verify photo ownership before deletion or reordering.
+- **Mass-Assignment Prevention**: Step schemas use Zod `discriminatedUnion` and explicit field assignment; `role`, `approvalStatus`, `membershipTier`, and `isVerified` cannot be modified via registration APIs.
+- **File Signature & Upload Hardening**: Uploaded images and horoscope documents are held in `multer.memoryStorage()` (5 MB limit, 1 file per request) and validated against actual file magic bytes (`JPEG`, `PNG`, `WEBP`, `PDF`) before being streamed to Cloudinary.
+
 ## Upcoming Security Phases
 
 - **Phase 2**: Separate `users`, `profiles`, and `privateProfiles` collections; explicit DTOs to prevent raw Mongoose document exposure.
