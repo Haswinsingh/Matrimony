@@ -33,7 +33,7 @@ export type EducationLevel =
 
 export type PaymentStatus = 'CREATED' | 'PENDING' | 'SUCCESS' | 'FAILED' | 'REFUNDED';
 
-export type ContactRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED';
+export type ContactRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED' | 'BLOCKED';
 
 export type NotificationType =
   | 'PAYMENT_SUCCESS'
@@ -46,12 +46,24 @@ export type NotificationType =
   | 'CONTACT_ACCEPTED'
   | 'CONTACT_REJECTED'
   | 'CONTACT_CANCELLED'
+  | 'NEW_MESSAGE'
+  | 'WHATSAPP_CONSENT_REQUEST'
+  | 'WHATSAPP_CONSENT_ACCEPTED'
+  | 'EVENT_ANNOUNCEMENT'
+  | 'EVENT_REGISTRATION_CONFIRMED'
+  | 'EVENT_REMINDER'
+  | 'EVENT_CANCELLED'
+  | 'EVENT_POSTPONED'
+  | 'EVENT_UPDATED'
+  | 'EVENT_CHECKED_IN'
   | 'ADMIN_ANNOUNCEMENT'
   | 'SYSTEM';
 
 export type ReportReason =
   | 'FAKE_PROFILE'
   | 'INAPPROPRIATE_CONTENT'
+  | 'INAPPROPRIATE_MESSAGE'
+  | 'INAPPROPRIATE_IMAGE'
   | 'HARASSMENT'
   | 'SCAM'
   | 'OTHER';
@@ -510,5 +522,241 @@ export interface ReportDocument {
   adminNotes: string | null;
   resolvedBy: string | null;
   createdAt: FirebaseFirestore.Timestamp | string;
+  updatedAt: FirebaseFirestore.Timestamp | string;
+}
+
+export type RequestPermissionPolicy = 'APPROVED_MEMBERS' | 'OPPOSITE_GENDER_ONLY' | 'NONE';
+export type ProfileVisibilityPolicy = 'APPROVED_MEMBERS' | 'ACCEPTED_ONLY' | 'HIDDEN';
+export type PhotoVisibilityPolicy = 'APPROVED_MEMBERS' | 'ACCEPTED_ONLY';
+
+export interface PrivacySettingsDocument {
+  uid: string;
+  whoCanSendRequests: RequestPermissionPolicy;
+  whoCanViewProfile: ProfileVisibilityPolicy;
+  showOnlineStatus: boolean;
+  showLastSeen: boolean;
+  whoCanViewPhotos: PhotoVisibilityPolicy;
+  allowChatPhotos: boolean;
+  allowWhatsApp: boolean;
+  allowPhoneShare: boolean;
+  updatedAt: FirebaseFirestore.Timestamp | string;
+}
+
+export interface MemberPresenceDocument {
+  uid: string;
+  online: boolean;
+  lastSeenAt: FirebaseFirestore.Timestamp | string;
+  updatedAt: FirebaseFirestore.Timestamp | string;
+}
+
+export type ConversationStatus = 'ACTIVE' | 'ENDED' | 'BLOCKED';
+
+export interface ConversationDocument {
+  conversationId: string;
+  participantUids: [string, string];
+  participantMatrimonyIds: Record<string, string | null>;
+  participantNames: Record<string, string>;
+  participantPhotos?: Record<string, string | null>;
+  contactRequestId: string;
+  lastMessage: string;
+  lastMessageType: 'TEXT' | 'IMAGE' | 'SYSTEM';
+  lastMessageAt: FirebaseFirestore.Timestamp | string | null;
+  lastMessageSenderUid: string | null;
+  unreadCounts: Record<string, number>;
+  conversationStatus: ConversationStatus;
+  endedBy: string | null;
+  endedAt: FirebaseFirestore.Timestamp | string | null;
+  blockedBy: string | null;
+  createdAt: FirebaseFirestore.Timestamp | string;
+  updatedAt: FirebaseFirestore.Timestamp | string;
+}
+
+export type MessageType = 'TEXT' | 'IMAGE' | 'SYSTEM';
+export type MessageDeliveryStatus = 'SENT' | 'DELIVERED' | 'READ';
+
+export interface MessageDocument {
+  messageId: string;
+  conversationId: string;
+  participantUids: [string, string];
+  senderUid: string;
+  recipientUid: string;
+  messageType: MessageType;
+  messageText: string;
+  attachmentPath: string | null;
+  attachmentUrl?: string | null;
+  deliveryStatus: MessageDeliveryStatus;
+  deliveredAt: FirebaseFirestore.Timestamp | string | null;
+  readAt: FirebaseFirestore.Timestamp | string | null;
+  deletedForUids?: string[];
+  deletedForAll: boolean;
+  deletedAt: FirebaseFirestore.Timestamp | string | null;
+  createdAt: FirebaseFirestore.Timestamp | string;
+}
+
+export type WhatsAppConsentStatus = 'NONE' | 'PENDING' | 'GRANTED' | 'REJECTED' | 'REVOKED';
+
+export interface WhatsAppConsentDocument {
+  consentId: string;
+  conversationId: string;
+  memberUid: string;
+  peerUid: string;
+  requestedByUid: string;
+  consentStatus: WhatsAppConsentStatus;
+  consentedAt: FirebaseFirestore.Timestamp | string | null;
+  revokedAt: FirebaseFirestore.Timestamp | string | null;
+  createdAt: FirebaseFirestore.Timestamp | string;
+  updatedAt: FirebaseFirestore.Timestamp | string;
+}
+
+export type EventCategory =
+  | 'MANAMALAI'
+  | 'INTRODUCTION_MEETING'
+  | 'COMMUNITY_GATHERING'
+  | 'MARRIAGE_MEET'
+  | 'FAMILY_INTERACTION'
+  | 'CULTURAL_EVENT'
+  | 'ASSOCIATION_EVENT';
+
+export type EventStatus = 'DRAFT' | 'PUBLISHED' | 'POSTPONED' | 'CANCELLED' | 'COMPLETED';
+
+export interface CommunityEventDocument {
+  eventId: string;
+  eventName: string;
+  eventNameTa?: string | null;
+  eventCategory: EventCategory;
+  shortDescription?: string | null;
+  eventDescription: string;
+  eventDescriptionTa?: string | null;
+  eventPosterPath: string | null;
+  eventPosterUrl: string | null;
+  eventDate: string;
+  startTime: string;
+  endTime: string;
+  venue: string;
+  city: string;
+  address: string;
+  googleMapsUrl: string;
+  associationName: string;
+  organizerName: string;
+  organizerContact: string;
+  registrationFeeInr: number;
+  accompanyingFamilyFeeInr: number;
+  allowAccompanyingFamily: boolean;
+  maxFamilyMembers: number;
+  capacity: number;
+  availableSeats: number;
+  registrationDeadline: string;
+  registrationTerms: string;
+  cancellationPolicy: string;
+  refundPolicy: string;
+  eventStatus: EventStatus;
+  publishedAt: FirebaseFirestore.Timestamp | string | null;
+  createdBy: string;
+  createdAt: FirebaseFirestore.Timestamp | string;
+  updatedAt: FirebaseFirestore.Timestamp | string;
+}
+
+export type EventRegistrationStatus =
+  | 'PENDING_PAYMENT'
+  | 'CONFIRMED'
+  | 'CANCELLED'
+  | 'REFUND_PENDING'
+  | 'REFUNDED'
+  | 'CHECKED_IN';
+
+export type PaymentPurpose = 'MATRIMONY_PROFILE_REGISTRATION' | 'COMMUNITY_EVENT_REGISTRATION';
+export type EventRefundStatus = 'NONE' | 'PENDING' | 'PROCESSED' | 'FAILED';
+
+export interface AccompanyingMemberInput {
+  name: string;
+  relation: string;
+}
+
+export interface EventRegistrationDocument {
+  registrationId: string;
+  eventRegistrationId: string | null;
+  eventId: string;
+  eventName: string;
+  eventDate: string;
+  startTime: string;
+  eventVenue: string;
+  eventCity: string;
+  userUid: string;
+  matrimonyId: string | null;
+  participantType: 'BRIDE' | 'GROOM';
+  participantDetails: {
+    fullName: string;
+    matrimonyId: string | null;
+    gender: Gender;
+    city: string;
+  };
+  accompanyingMembers: AccompanyingMemberInput[];
+  seatsReserved: number;
+  baseFeeInr: number;
+  familyFeeInr: number;
+  totalAmountInr: number;
+  paymentPurpose: 'COMMUNITY_EVENT_REGISTRATION';
+  paymentStatus: PaymentStatus;
+  paymentId: string | null;
+  qrTokenReference: string | null;
+  registrationStatus: EventRegistrationStatus;
+  registeredAt: FirebaseFirestore.Timestamp | string;
+  cancelledAt: FirebaseFirestore.Timestamp | string | null;
+  checkedInAt: FirebaseFirestore.Timestamp | string | null;
+  checkedInBy: string | null;
+  updatedAt: FirebaseFirestore.Timestamp | string;
+}
+
+export interface EventPaymentDocument {
+  paymentId: string;
+  orderId: string;
+  razorpayOrderId: string;
+  razorpayPaymentId: string | null;
+  userUid: string;
+  matrimonyId: string | null;
+  eventId: string;
+  registrationId: string;
+  paymentPurpose: 'COMMUNITY_EVENT_REGISTRATION';
+  amountInr: number;
+  amountPaise: number;
+  currency: 'INR';
+  paymentStatus: PaymentStatus;
+  razorpaySignatureVerified: boolean;
+  webhookVerified: boolean;
+  webhookEventId: string | null;
+  receiptNumber: string | null;
+  paymentMethod: string | null;
+  failureReason: string | null;
+  refundStatus: EventRefundStatus;
+  refundAmount: number | null;
+  refundReference: string | null;
+  refundReason: string | null;
+  verifiedAt: FirebaseFirestore.Timestamp | string | null;
+  createdAt: FirebaseFirestore.Timestamp | string;
+  updatedAt: FirebaseFirestore.Timestamp | string;
+}
+
+export interface EventCheckInDocument {
+  checkInId: string;
+  eventId: string;
+  registrationId: string;
+  eventRegistrationId: string;
+  userUid: string;
+  matrimonyId: string | null;
+  participantType: 'BRIDE' | 'GROOM';
+  checkedInBy: string;
+  checkedInAt: FirebaseFirestore.Timestamp | string;
+}
+
+export interface NotificationPreferencesDocument {
+  uid: string;
+  inAppEnabled: boolean;
+  pushEnabled: boolean;
+  emailEnabled: boolean;
+  whatsappEnabled: boolean;
+  eventAnnouncements: boolean;
+  messageAlerts: boolean;
+  contactAlerts: boolean;
+  paymentAlerts: boolean;
   updatedAt: FirebaseFirestore.Timestamp | string;
 }

@@ -4,15 +4,22 @@ import { adminDb, FieldValue } from '../config/firebase';
 import { COLLECTIONS } from '../config/constants';
 import { writeAuditLog } from '../utils/audit';
 import { sanitizeForMemberDiscovery } from '../search/searchService';
-import { createServerNotification } from '../notifications/notificationService';
+import { dispatchUserNotification } from '../notifications/notificationService';
+import {
+  buildConversationId,
+  buildWhatsAppConsentId,
+  getPrivacySettingsDoc,
+} from '../messaging/messagingService';
 import type {
   AuthorizedContactDetails,
   ContactRequestDocument,
+  ConversationDocument,
   MemberDiscoveryProfile,
   ProfilePrivateDocument,
   PublicProfileDocument,
   ReportDocument,
   UserDocument,
+  WhatsAppConsentDocument,
 } from '../types/domain';
 
 const CONTACT_REQUEST_DAILY_LIMIT = 10;
@@ -44,7 +51,7 @@ export const listRequestsSchema = z.object({
 
 export const reportMemberSchema = z.object({
   targetUid: z.string().trim().min(4).max(128),
-  reason: z.enum(['FAKE_PROFILE', 'INAPPROPRIATE_CONTENT', 'HARASSMENT', 'SCAM', 'OTHER']),
+  reason: z.enum(['FAKE_PROFILE', 'INAPPROPRIATE_CONTENT', 'INAPPROPRIATE_MESSAGE', 'HARASSMENT', 'SCAM', 'OTHER']),
   description: z.string().trim().min(10, 'Please describe the issue (min 10 characters).').max(600),
 });
 
@@ -143,6 +150,17 @@ export async function sendContactRequestHandler(callerUid: string, rawInput: unk
     throw new HttpsError('permission-denied', 'Cannot send contact request due to a block restriction.');
   }
 
+  const targetPrivacy = await getPrivacySettingsDoc(targetUid);
+  if (targetPrivacy.whoCanSendRequests === 'NONE') {
+    throw new HttpsError('permission-denied', 'This member has disabled incoming contact requests.');
+  }
+  if (
+    targetPrivacy.whoCanSendRequests === 'OPPOSITE_GENDER_ONLY' &&
+    caller.profile.gender === targetProfile.gender
+  ) {
+    throw new HttpsError('permission-denied', 'This member accepts requests only from opposite gender profiles.');
+  }
+
   const existingPair = await findPairContactRequests(callerUid, targetUid);
   const activeExisting = existingPair.find((r) => r.status === 'PENDING' || r.status === 'ACCEPTED');
   if (activeExisting) {
@@ -200,9 +218,10 @@ export async function sendContactRequestHandler(callerUid: string, rawInput: unk
   });
 
   // Server-side notification (zero private phone/email inside notification)
-  await createServerNotification({
+  await dispatchUserNotification({
     uid: targetUid,
     type: 'CONTACT_REQUEST',
+    category: 'CONTACT',
     titleEn: `New Contact Request from ${caller.profile.matrimonyId ?? 'Member'}`,
     titleTa: `${caller.profile.matrimonyId ?? 'உறுப்பினர்'} இடமிருந்து புதிய தொடர்பு கோரிக்கை`,
     bodyEn: `${caller.profile.fullName} has expressed interest in connecting with your family.`,
@@ -319,6 +338,7 @@ export async function respondToContactRequestHandler(callerUid: string, rawInput
   const receiver = await assertApprovedActiveMember(callerUid);
   const reqRef = adminDb.collection(COLLECTIONS.CONTACT_REQUESTS).doc(requestId);
   let senderUid = '';
+  let conversationId: string | null = null;
 
   await adminDb.runTransaction(async (tx) => {
     const reqSnap = await tx.get(reqRef);
@@ -351,6 +371,58 @@ export async function respondToContactRequestHandler(callerUid: string, rawInput
       throw new HttpsError('permission-denied', 'Cannot respond due to block restriction.');
     }
 
+    if (action === 'ACCEPT') {
+      conversationId = buildConversationId(senderUid, callerUid);
+      const convRef = adminDb.collection(COLLECTIONS.CONVERSATIONS).doc(conversationId);
+      const convSnap = await tx.get(convRef);
+      const sortedUids = [senderUid, callerUid].sort() as [string, string];
+
+      if (!convSnap.exists) {
+        tx.set(convRef, {
+          conversationId,
+          participantUids: sortedUids,
+          participantMatrimonyIds: {
+            [senderUid]: senderProfile.matrimonyId ?? null,
+            [callerUid]: receiver.profile.matrimonyId ?? null,
+          },
+          participantNames: {
+            [senderUid]: senderProfile.fullName,
+            [callerUid]: receiver.profile.fullName,
+          },
+          participantPhotos: {
+            [senderUid]: senderProfile.mainPhotoUrl ?? null,
+            [callerUid]: receiver.profile.mainPhotoUrl ?? null,
+          },
+          contactRequestId: requestId,
+          lastMessage: '',
+          lastMessageType: 'TEXT',
+          lastMessageAt: null,
+          lastMessageSenderUid: null,
+          unreadCounts: {
+            [senderUid]: 0,
+            [callerUid]: 0,
+          },
+          conversationStatus: 'ACTIVE',
+          endedBy: null,
+          endedAt: null,
+          blockedBy: null,
+          createdAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+      } else {
+        const existingConv = convSnap.data() as ConversationDocument;
+        if (existingConv.conversationStatus !== 'BLOCKED') {
+          tx.update(convRef, {
+            conversationStatus: 'ACTIVE',
+            contactRequestId: requestId,
+            endedBy: null,
+            endedAt: null,
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+        }
+      }
+    }
+
     tx.update(reqRef, {
       status: action === 'ACCEPT' ? 'ACCEPTED' : 'REJECTED',
       respondedAt: FieldValue.serverTimestamp(),
@@ -358,9 +430,10 @@ export async function respondToContactRequestHandler(callerUid: string, rawInput
     });
   });
 
-  await createServerNotification({
+  await dispatchUserNotification({
     uid: senderUid,
     type: action === 'ACCEPT' ? 'CONTACT_ACCEPTED' : 'CONTACT_REJECTED',
+    category: 'CONTACT',
     titleEn:
       action === 'ACCEPT'
         ? `Contact Request Accepted by ${receiver.profile.matrimonyId ?? 'Member'}`
@@ -371,13 +444,13 @@ export async function respondToContactRequestHandler(callerUid: string, rawInput
         : `தொடர்பு கோரிக்கை நிராகரிக்கப்பட்டது`,
     bodyEn:
       action === 'ACCEPT'
-        ? `${receiver.profile.fullName} accepted your contact request. Open Contact Requests to view authorized contact details.`
+        ? `${receiver.profile.fullName} accepted your contact request. You can now chat privately or open Contact Requests to view authorized details.`
         : `Your contact request was respectfully declined.`,
     bodyTa:
       action === 'ACCEPT'
-        ? `${receiver.profile.fullName} உங்கள் கோரிக்கையை ஏற்றுக்கொண்டார். அங்கீகரிக்கப்பட்ட தொடர்பு விவரங்களைப் பார்க்கவும்.`
+        ? `${receiver.profile.fullName} உங்கள் கோரிக்கையை ஏற்றுக்கொண்டார். இப்போது தனிப்பட்ட முறையில் உரையாடலாம்.`
         : `உங்கள் தொடர்பு கோரிக்கை ஏற்கப்படவில்லை.`,
-    link: '/member/requests',
+    link: action === 'ACCEPT' && conversationId ? `/member/messages?conversationId=${conversationId}` : '/member/requests',
     dedupeKey: `contact_resp_${requestId}_${action}`,
   });
 
@@ -387,10 +460,15 @@ export async function respondToContactRequestHandler(callerUid: string, rawInput
     action: action === 'ACCEPT' ? 'CONTACT_REQUEST_ACCEPTED' : 'CONTACT_REQUEST_REJECTED',
     targetCollection: COLLECTIONS.CONTACT_REQUESTS,
     targetId: requestId,
-    metadata: { senderUid },
+    metadata: { senderUid, conversationId },
   });
 
-  return { ok: true, requestId, status: action === 'ACCEPT' ? ('ACCEPTED' as const) : ('REJECTED' as const) };
+  return {
+    ok: true,
+    requestId,
+    status: action === 'ACCEPT' ? ('ACCEPTED' as const) : ('REJECTED' as const),
+    conversationId,
+  };
 }
 
 export async function cancelContactRequestHandler(callerUid: string, rawInput: unknown) {
@@ -423,9 +501,10 @@ export async function cancelContactRequestHandler(callerUid: string, rawInput: u
     });
   });
 
-  await createServerNotification({
+  await dispatchUserNotification({
     uid: receiverUid,
     type: 'CONTACT_CANCELLED',
+    category: 'CONTACT',
     titleEn: 'Contact Request Withdrawn',
     titleTa: 'தொடர்பு கோரிக்கை திரும்பப் பெறப்பட்டது',
     bodyEn: `${sender.profile.matrimonyId ?? 'A member'} cancelled a pending contact request.`,
@@ -535,14 +614,35 @@ export async function getAuthorizedContactDetailsHandler(
     );
   }
 
-  if (targetPrivate.contactVisibility === 'HIDDEN') {
+  const [targetPrivacy, callerPrivacy] = await Promise.all([
+    getPrivacySettingsDoc(targetUid),
+    getPrivacySettingsDoc(callerUid),
+  ]);
+
+  if (targetPrivate.contactVisibility === 'HIDDEN' || !targetPrivacy.allowPhoneShare) {
     throw new HttpsError(
       'permission-denied',
       'This member has currently set their contact visibility to Hidden.'
     );
   }
 
-  const whatsappAllowed = Boolean(targetPrivate.allowWhatsAppOnAccept);
+  const convId = buildConversationId(callerUid, targetUid);
+  const [callerConsentSnap, targetConsentSnap] = await Promise.all([
+    adminDb.collection(COLLECTIONS.WHATSAPP_CONSENTS).doc(buildWhatsAppConsentId(convId, callerUid)).get(),
+    adminDb.collection(COLLECTIONS.WHATSAPP_CONSENTS).doc(buildWhatsAppConsentId(convId, targetUid)).get(),
+  ]);
+  const callerConsented =
+    callerConsentSnap.exists && (callerConsentSnap.data() as WhatsAppConsentDocument).consentStatus === 'GRANTED';
+  const targetConsented =
+    targetConsentSnap.exists && (targetConsentSnap.data() as WhatsAppConsentDocument).consentStatus === 'GRANTED';
+
+  const whatsappAllowed =
+    Boolean(targetPrivate.allowWhatsAppOnAccept) &&
+    callerPrivacy.allowWhatsApp &&
+    targetPrivacy.allowWhatsApp &&
+    callerConsented &&
+    targetConsented;
+
   const whatsappLink = whatsappAllowed
     ? buildWhatsAppLink(targetPrivate.whatsappNumber || targetPrivate.mobileNumber, targetProfile.matrimonyId)
     : null;
@@ -584,9 +684,12 @@ export async function blockMemberHandler(callerUid: string, rawInput: unknown) {
   }
 
   const pair = await findPairContactRequests(callerUid, targetUid);
+  const conversationId = buildConversationId(callerUid, targetUid);
+  const convRef = adminDb.collection(COLLECTIONS.CONVERSATIONS).doc(conversationId);
 
   await adminDb.runTransaction(async (tx) => {
     const snap = await tx.get(callerRef);
+    const convSnap = await tx.get(convRef);
     const user = snap.data() as UserDocument;
     const nextBlocked = Array.from(new Set([...(user.blockedUids ?? []), targetUid]));
     tx.update(callerRef, {
@@ -598,8 +701,30 @@ export async function blockMemberHandler(callerUid: string, rawInput: unknown) {
     for (const req of pair) {
       if (req.status === 'PENDING' || req.status === 'ACCEPTED') {
         tx.update(adminDb.collection(COLLECTIONS.CONTACT_REQUESTS).doc(req.requestId), {
-          status: 'CANCELLED',
+          status: 'BLOCKED',
           revokedReason: 'BLOCKED',
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+      }
+    }
+
+    if (convSnap.exists) {
+      tx.update(convRef, {
+        conversationStatus: 'BLOCKED',
+        blockedBy: callerUid,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    }
+
+    for (const memberUid of [callerUid, targetUid]) {
+      const consentRef = adminDb
+        .collection(COLLECTIONS.WHATSAPP_CONSENTS)
+        .doc(buildWhatsAppConsentId(conversationId, memberUid));
+      const cSnap = await tx.get(consentRef);
+      if (cSnap.exists) {
+        tx.update(consentRef, {
+          consentStatus: 'REVOKED',
+          revokedAt: FieldValue.serverTimestamp(),
           updatedAt: FieldValue.serverTimestamp(),
         });
       }

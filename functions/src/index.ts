@@ -31,3 +31,5 @@ export * from './matching';
 export * from './contacts';
 export * from './notifications';
 export * from './search';
+export * from './messaging';
+export * from './events';

@@ -1,8 +1,14 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { z } from 'zod';
-import { adminDb, FieldValue } from '../config/firebase';
+import { adminDb, adminMessaging, FieldValue } from '../config/firebase';
 import { COLLECTIONS } from '../config/constants';
-import type { NotificationDocument, NotificationType } from '../types/domain';
+import { writeAuditLog } from '../utils/audit';
+import type {
+  NotificationDocument,
+  NotificationPreferencesDocument,
+  NotificationType,
+  UserDocument,
+} from '../types/domain';
 
 export const getNotificationsSchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(20),
@@ -13,6 +19,36 @@ export const notificationIdSchema = z.object({
   notificationId: z.string().trim().min(2).max(128),
 });
 
+export const updateNotificationPreferencesSchema = z.object({
+  inAppEnabled: z.boolean().optional(),
+  pushEnabled: z.boolean().optional(),
+  emailEnabled: z.boolean().optional(),
+  whatsappEnabled: z.boolean().optional(),
+  eventAnnouncements: z.boolean().optional(),
+  messageAlerts: z.boolean().optional(),
+  contactAlerts: z.boolean().optional(),
+  paymentAlerts: z.boolean().optional(),
+});
+
+export const registerFcmTokenSchema = z.object({
+  token: z.string().trim().min(20).max(512),
+});
+
+export function defaultNotificationPreferences(uid: string): NotificationPreferencesDocument {
+  return {
+    uid,
+    inAppEnabled: true,
+    pushEnabled: true,
+    emailEnabled: false,
+    whatsappEnabled: false,
+    eventAnnouncements: true,
+    messageAlerts: true,
+    contactAlerts: true,
+    paymentAlerts: true,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
 export interface CreateServerNotificationInput {
   uid: string;
   type: NotificationType;
@@ -22,6 +58,8 @@ export interface CreateServerNotificationInput {
   bodyTa: string;
   link?: string | null;
   dedupeKey?: string | null;
+  category?: 'EVENT' | 'MESSAGE' | 'CONTACT' | 'PAYMENT' | 'SYSTEM';
+  respectPreferences?: boolean;
 }
 
 /**
@@ -59,6 +97,86 @@ export async function createServerNotification(input: CreateServerNotificationIn
     createdAt: FieldValue.serverTimestamp(),
   });
   return ref.id;
+}
+
+export async function sendPushNotificationToUser(params: {
+  uid: string;
+  title: string;
+  body: string;
+  link?: string | null;
+  data?: Record<string, string>;
+}): Promise<{ attempted: boolean; successCount: number }> {
+  try {
+    const userSnap = await adminDb.collection(COLLECTIONS.USERS).doc(params.uid).get();
+    if (!userSnap.exists) return { attempted: false, successCount: 0 };
+    const user = userSnap.data() as UserDocument;
+    if (user.accountStatus !== 'ACTIVE') return { attempted: false, successCount: 0 };
+    const tokens = Array.isArray(user.fcmTokens)
+      ? user.fcmTokens.filter((t) => typeof t === 'string' && t.length > 0)
+      : [];
+    if (tokens.length === 0) return { attempted: false, successCount: 0 };
+
+    const result = await adminMessaging.sendEachForMulticast({
+      tokens: tokens.slice(0, 10),
+      notification: {
+        title: params.title,
+        body: params.body,
+      },
+      data: {
+        link: params.link ?? '/member/notifications',
+        ...(params.data ?? {}),
+      },
+    });
+
+    const invalidTokens: string[] = [];
+    result.responses.forEach((resp, idx) => {
+      const code = resp.error?.code;
+      if (
+        !resp.success &&
+        (code === 'messaging/registration-token-not-registered' || code === 'messaging/invalid-registration-token')
+      ) {
+        invalidTokens.push(tokens[idx]);
+      }
+    });
+    if (invalidTokens.length > 0) {
+      await adminDb.collection(COLLECTIONS.USERS).doc(params.uid).update({
+        fcmTokens: tokens.filter((t) => !invalidTokens.includes(t)),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    }
+    return { attempted: true, successCount: result.successCount };
+  } catch {
+    return { attempted: false, successCount: 0 };
+  }
+}
+
+export async function dispatchUserNotification(input: CreateServerNotificationInput): Promise<string | null> {
+  const prefs = await getNotificationPreferencesHandler(input.uid);
+
+  const category = input.category ?? 'SYSTEM';
+  if (input.respectPreferences !== false) {
+    if (category === 'EVENT' && !prefs.eventAnnouncements) return null;
+    if (category === 'MESSAGE' && !prefs.messageAlerts) return null;
+    if (category === 'CONTACT' && !prefs.contactAlerts) return null;
+    if (category === 'PAYMENT' && !prefs.paymentAlerts) return null;
+  }
+
+  let notificationId: string | null = null;
+  if (prefs.inAppEnabled) {
+    notificationId = await createServerNotification(input);
+  }
+
+  if (prefs.pushEnabled) {
+    await sendPushNotificationToUser({
+      uid: input.uid,
+      title: input.titleEn,
+      body: input.bodyEn,
+      link: input.link,
+      data: { type: input.type },
+    });
+  }
+
+  return notificationId;
 }
 
 export async function getNotificationsHandler(callerUid: string, rawInput: unknown) {
@@ -165,6 +283,74 @@ export async function getUnreadNotificationCountHandler(callerUid: string) {
     .filter((n) => n.deleted !== true && !n.read).length;
 
   return { unreadCount };
+}
+
+export async function getNotificationPreferencesHandler(
+  callerUid: string
+): Promise<NotificationPreferencesDocument> {
+  const snap = await adminDb.collection(COLLECTIONS.NOTIFICATION_PREFERENCES).doc(callerUid).get();
+  if (!snap.exists) {
+    return defaultNotificationPreferences(callerUid);
+  }
+  return {
+    ...defaultNotificationPreferences(callerUid),
+    ...(snap.data() as Partial<NotificationPreferencesDocument>),
+    uid: callerUid,
+  };
+}
+
+export async function updateNotificationPreferencesHandler(callerUid: string, rawInput: unknown) {
+  const parsed = updateNotificationPreferencesSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    throw new HttpsError('invalid-argument', parsed.error.issues[0]?.message ?? 'Invalid notification preferences.');
+  }
+  const current = await getNotificationPreferencesHandler(callerUid);
+  const next = {
+    ...current,
+    ...parsed.data,
+    uid: callerUid,
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+
+  await adminDb.collection(COLLECTIONS.NOTIFICATION_PREFERENCES).doc(callerUid).set(next, { merge: true });
+
+  await writeAuditLog({
+    actorUid: callerUid,
+    actorRole: 'BRIDE',
+    action: 'NOTIFICATION_PREFERENCES_UPDATED',
+    targetCollection: COLLECTIONS.NOTIFICATION_PREFERENCES,
+    targetId: callerUid,
+    metadata: parsed.data,
+  }).catch(() => {});
+
+  return {
+    ok: true,
+    preferences: {
+      ...current,
+      ...parsed.data,
+      uid: callerUid,
+      updatedAt: new Date().toISOString(),
+    },
+  };
+}
+
+export async function registerFcmTokenHandler(callerUid: string, rawInput: unknown) {
+  const parsed = registerFcmTokenSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    throw new HttpsError('invalid-argument', 'Valid FCM device token is required.');
+  }
+  const userRef = adminDb.collection(COLLECTIONS.USERS).doc(callerUid);
+  const userSnap = await userRef.get();
+  if (!userSnap.exists) {
+    throw new HttpsError('failed-precondition', 'User account not found.');
+  }
+  const existing = ((userSnap.data() as UserDocument).fcmTokens ?? []).filter((t) => t !== parsed.data.token);
+  const updatedTokens = [parsed.data.token, ...existing].slice(0, 10);
+  await userRef.update({
+    fcmTokens: updatedTokens,
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  return { ok: true, tokenCount: updatedTokens.length };
 }
 
 const supportInquirySchema = z.object({

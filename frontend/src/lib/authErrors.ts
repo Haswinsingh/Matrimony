@@ -45,6 +45,14 @@ export function mapFirebaseAuthError(error: unknown): string {
       return 'This account has been disabled or suspended. Please contact support.';
     case 'auth/weak-password':
       return 'Password is too weak. Use at least 8 characters.';
+    case 'auth/configuration-not-found':
+      return 'Firebase Authentication is not enabled yet in Firebase Console (Authentication -> Get Started -> enable Email/Password and Phone providers).';
+    case 'auth/operation-not-allowed':
+      return 'This sign-in provider (Email/Password or Phone) is disabled in Firebase Console -> Authentication -> Sign-in method.';
+    case 'auth/unauthorized-domain':
+      return 'This domain is not authorized for Firebase Auth. Add it in Firebase Console -> Authentication -> Settings -> Authorized domains.';
+    case 'auth/network-request-failed':
+      return 'Network request failed. If VITE_USE_FIREBASE_EMULATORS=true is set, ensure local Firebase Emulators are running (ports 9099/5001/8080/9199).';
     case 'functions/permission-denied':
     case 'permission-denied':
       return message || 'Access denied for this account.';

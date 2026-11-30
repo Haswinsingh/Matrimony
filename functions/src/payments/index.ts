@@ -2,6 +2,7 @@ import { onCall, onRequest } from 'firebase-functions/v2/https';
 import { adminDb } from '../config/firebase';
 import { COLLECTIONS } from '../config/constants';
 import {
+  EVENT_QR_SIGNING_SECRET,
   getRuntimeSecret,
   RAZORPAY_KEY_ID,
   RAZORPAY_KEY_SECRET,
@@ -9,6 +10,7 @@ import {
 } from '../config/secrets';
 import { requireAuth } from '../utils/errors';
 import {
+  createEventPaymentOrderHandler,
   createLiveRazorpayGateway,
   createPaymentOrderHandler,
   generatePaymentReceiptHandler,
@@ -16,6 +18,7 @@ import {
   getPaymentStatusHandler,
   processRazorpayWebhookHandler,
   reconcilePaymentStatusHandler,
+  verifyEventPaymentHandler,
   verifyPaymentHandler,
 } from './paymentService';
 
@@ -48,7 +51,7 @@ export const verifyPayment = onCall(
 );
 
 export const razorpayWebhook = onRequest(
-  { secrets: [RAZORPAY_WEBHOOK_SECRET] },
+  { secrets: [RAZORPAY_WEBHOOK_SECRET, EVENT_QR_SIGNING_SECRET, RAZORPAY_KEY_SECRET] },
   async (req, res) => {
     if (req.method !== 'POST') {
       res.status(405).json({ error: 'Method Not Allowed' });
@@ -103,5 +106,27 @@ export const reconcilePaymentStatus = onCall(
     const keySecret = getRuntimeSecret(RAZORPAY_KEY_SECRET, 'RAZORPAY_KEY_SECRET');
     const gateway = createLiveRazorpayGateway(keyId, keySecret);
     return reconcilePaymentStatusHandler(uid, isAdmin, request.data, gateway);
+  }
+);
+
+export const createEventPaymentOrder = onCall(
+  { secrets: [RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET] },
+  async (request) => {
+    const uid = requireAuth(request);
+    const keyId = getRuntimeSecret(RAZORPAY_KEY_ID, 'RAZORPAY_KEY_ID');
+    const keySecret = getRuntimeSecret(RAZORPAY_KEY_SECRET, 'RAZORPAY_KEY_SECRET');
+    const gateway = createLiveRazorpayGateway(keyId, keySecret);
+    return createEventPaymentOrderHandler(uid, request.data, keyId, gateway);
+  }
+);
+
+export const verifyEventPayment = onCall(
+  { secrets: [RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, EVENT_QR_SIGNING_SECRET] },
+  async (request) => {
+    const uid = requireAuth(request);
+    const keyId = getRuntimeSecret(RAZORPAY_KEY_ID, 'RAZORPAY_KEY_ID');
+    const keySecret = getRuntimeSecret(RAZORPAY_KEY_SECRET, 'RAZORPAY_KEY_SECRET');
+    const gateway = createLiveRazorpayGateway(keyId, keySecret);
+    return verifyEventPaymentHandler(uid, request.data, keySecret, gateway);
   }
 );

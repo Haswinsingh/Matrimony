@@ -199,5 +199,76 @@ service cloud.firestore {
       allow read: if isAdmin();
       allow write: if false;
     }
+
+    // Privacy settings: owner and admin ONLY
+    match /privacySettings/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if (isOwner(uid) && isActiveUser()) || isAdmin();
+    }
+
+    // Presence tracking: readable by approved active members (display gated by privacySettings)
+    match /presence/{uid} {
+      allow read: if isOwner(uid) || isAdmin() || isApprovedMember();
+      allow write: if isOwner(uid) && isActiveUser() && request.resource.data.uid == uid;
+    }
+
+    // Conversations: strictly participants or admin; all writes go through Cloud Functions
+    match /conversations/{conversationId} {
+      allow read: if isAdmin() || (
+        isSignedIn() && isActiveUser() && request.auth.uid in resource.data.participantUids
+      );
+      allow write: if false;
+    }
+
+    // Messages: strictly sender, recipient, or participant in active account; all writes via Cloud Functions
+    match /messages/{messageId} {
+      allow read: if isAdmin() || (
+        isSignedIn()
+        && isActiveUser()
+        && (
+          request.auth.uid in resource.data.participantUids
+          || resource.data.senderUid == request.auth.uid
+          || resource.data.recipientUid == request.auth.uid
+        )
+      );
+      allow write: if false;
+    }
+
+    // WhatsApp consents: strictly participant members or admin; all writes via Cloud Functions
+    match /whatsappConsents/{consentId} {
+      allow read: if isAdmin() || (
+        isSignedIn() && (resource.data.memberUid == request.auth.uid || resource.data.peerUid == request.auth.uid)
+      );
+      allow write: if false;
+    }
+
+    // Notification preferences: owner or admin
+    match /notificationPreferences/{uid} {
+      allow read, write: if (isOwner(uid) && isActiveUser()) || isAdmin();
+    }
+
+    // Community Events: public/member read for published/active events; only Admin Cloud Functions write
+    match /events/{eventId} {
+      allow read: if isAdmin() || (resource.data.eventStatus in ['PUBLISHED', 'POSTPONED', 'CANCELLED', 'COMPLETED']);
+      allow write: if false;
+    }
+
+    // Event Registrations: owner or admin read ONLY; writes via Cloud Functions transactions
+    match /eventRegistrations/{registrationId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.userUid == request.auth.uid);
+      allow write: if false;
+    }
+
+    // Event Payments: owner or admin read ONLY; writes strictly Cloud Functions / Webhook
+    match /eventPayments/{paymentId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.userUid == request.auth.uid);
+      allow write: if false;
+    }
+
+    // Event Check-Ins: owner or admin read ONLY; QR verification via Admin Cloud Functions ONLY
+    match /eventCheckIns/{checkInId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.userUid == request.auth.uid);
+      allow write: if false;
+    }
   }
 }

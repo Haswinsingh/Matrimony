@@ -3,10 +3,18 @@ import Razorpay from 'razorpay';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { z } from 'zod';
 import { adminDb, adminStorage, FieldValue } from '../config/firebase';
-import { BILLING_DEFAULTS, COLLECTIONS, MATRIMONY_ID_CONFIG } from '../config/constants';
+import { BILLING_DEFAULTS, COLLECTIONS, MATRIMONY_ID_CONFIG, PAYMENT_PURPOSES } from '../config/constants';
 import { writeAuditLog } from '../utils/audit';
 import { allocateMatrimonyIdInTransaction } from '../profiles/profileService';
+import {
+  allocateEventReceiptNumberInTransaction,
+  allocateEventRegistrationIdInTransaction,
+  signEventQrPayload,
+} from '../events/eventService';
+import { dispatchUserNotification } from '../notifications/notificationService';
 import type {
+  EventPaymentDocument,
+  EventRegistrationDocument,
   PaymentDocument,
   PaymentReceiptData,
   PaymentStatus,
@@ -34,6 +42,17 @@ export const paymentHistoryQuerySchema = z.object({
   search: z.string().trim().max(80).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
   offset: z.coerce.number().int().min(0).default(0),
+});
+
+export const createEventPaymentOrderSchema = z.object({
+  registrationId: z.string().trim().min(4).max(128),
+});
+
+export const verifyEventPaymentSchema = z.object({
+  registrationId: z.string().trim().min(4).max(128).optional(),
+  razorpayOrderId: z.string().trim().min(6),
+  razorpayPaymentId: z.string().trim().min(6),
+  razorpaySignature: z.string().trim().min(16),
 });
 
 export interface RazorpayOrderResult {
@@ -615,13 +634,92 @@ export async function processRazorpayWebhookHandler(params: {
   }
 
   const paymentRef = adminDb.collection(COLLECTIONS.PAYMENTS).doc(orderId);
+  const eventPaymentRef = adminDb.collection(COLLECTIONS.EVENT_PAYMENTS).doc(orderId);
   let postTxReceipt: { uid: string; receipt: PaymentReceiptData } | null = null;
+  let postTxEventNotice: { uid: string; eventName: string; eventRegistrationId: string; eventId: string } | null = null;
 
   const outcome = await adminDb.runTransaction(async (tx) => {
-    const [eventSnap, paymentSnap] = await Promise.all([tx.get(eventRef), tx.get(paymentRef)]);
+    const [eventSnap, paymentSnap, eventPaymentSnap] = await Promise.all([
+      tx.get(eventRef),
+      tx.get(paymentRef),
+      tx.get(eventPaymentRef),
+    ]);
     if (eventSnap.exists) {
       return { duplicateEvent: true, status: 'ALREADY_PROCESSED' };
     }
+    if (!paymentSnap.exists && eventPaymentSnap.exists) {
+      const evPay = eventPaymentSnap.data() as EventPaymentDocument;
+      if (eventName === 'payment.captured' || eventName === 'order.paid') {
+        const entityAmount = Number(paymentEntity?.amount ?? orderEntity?.amount ?? 0);
+        const entityCurrency = String(paymentEntity?.currency ?? orderEntity?.currency ?? '');
+        if (entityAmount !== evPay.amountPaise || entityCurrency !== 'INR') {
+          throw new HttpsError('failed-precondition', 'Event webhook amount or currency mismatch.');
+        }
+        const finalized = await finalizeEventPaymentInTx({
+          tx,
+          eventPaymentRef,
+          eventPaymentDoc: evPay,
+          razorpayPaymentId: paymentId || evPay.razorpayPaymentId || `wh_${orderId}`,
+          paymentMethod: paymentEntity?.method ? String(paymentEntity.method) : null,
+          signatureVerified: evPay.razorpaySignatureVerified,
+          webhookVerified: true,
+          webhookEventId: eventId,
+        });
+        if (!finalized.alreadyProcessed) {
+          postTxEventNotice = {
+            uid: evPay.userUid,
+            eventName: finalized.eventName,
+            eventRegistrationId: finalized.eventRegistrationId,
+            eventId: evPay.eventId,
+          };
+        }
+        tx.set(eventRef, {
+          eventId,
+          eventName,
+          orderId,
+          paymentId,
+          purpose: PAYMENT_PURPOSES.COMMUNITY_EVENT_REGISTRATION,
+          processedAt: FieldValue.serverTimestamp(),
+        });
+        return { duplicateEvent: false, status: 'CAPTURED', eventRegistrationId: finalized.eventRegistrationId };
+      }
+
+      if (eventName === 'payment.failed') {
+        if (evPay.paymentStatus !== 'SUCCESS') {
+          tx.update(eventPaymentRef, {
+            paymentStatus: 'FAILED' as PaymentStatus,
+            razorpayPaymentId: paymentId || evPay.razorpayPaymentId,
+            failureReason: String(paymentEntity?.error_description ?? 'Payment failed at gateway'),
+            webhookVerified: true,
+            webhookEventId: eventId,
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+        }
+        tx.set(eventRef, { eventId, eventName, orderId, paymentId, processedAt: FieldValue.serverTimestamp() });
+        return { duplicateEvent: false, status: 'FAILED' };
+      }
+
+      if (eventName === 'refund.processed') {
+        tx.update(eventPaymentRef, {
+          paymentStatus: 'REFUNDED' as PaymentStatus,
+          refundStatus: 'PROCESSED',
+          webhookVerified: true,
+          webhookEventId: eventId,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+        tx.update(adminDb.collection(COLLECTIONS.EVENT_REGISTRATIONS).doc(evPay.registrationId), {
+          paymentStatus: 'REFUNDED' as PaymentStatus,
+          registrationStatus: 'REFUNDED',
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+        tx.set(eventRef, { eventId, eventName, orderId, processedAt: FieldValue.serverTimestamp() });
+        return { duplicateEvent: false, status: 'REFUNDED' };
+      }
+
+      tx.set(eventRef, { eventId, eventName, orderId, ignored: true, processedAt: FieldValue.serverTimestamp() });
+      return { duplicateEvent: false, status: 'IGNORED_EVENT' };
+    }
+
     if (!paymentSnap.exists) {
       tx.set(eventRef, {
         eventId,
@@ -728,6 +826,29 @@ export async function processRazorpayWebhookHandler(params: {
       targetCollection: COLLECTIONS.PAYMENTS,
       targetId: orderId,
       metadata: { eventId, eventName },
+    });
+  }
+
+  if (postTxEventNotice) {
+    const info = postTxEventNotice as { uid: string; eventName: string; eventRegistrationId: string; eventId: string };
+    await dispatchUserNotification({
+      uid: info.uid,
+      type: 'EVENT_REGISTRATION_CONFIRMED',
+      category: 'EVENT',
+      titleEn: `Event Pass Ready: ${info.eventRegistrationId}`,
+      titleTa: `நிகழ்வு நுழைவுச் சீட்டு தயார்: ${info.eventRegistrationId}`,
+      bodyEn: `Payment verified for ${info.eventName}. Your QR entry pass is ready.`,
+      bodyTa: `${info.eventName} கட்டணம் சரிபார்க்கப்பட்டது. உங்கள் QR நுழைவுச் சீட்டு தயார்.`,
+      link: `/events/${info.eventId}`,
+      dedupeKey: `event_reg_paid_${info.eventRegistrationId}`,
+    });
+    await writeAuditLog({
+      actorUid: 'RAZORPAY_WEBHOOK',
+      actorRole: 'SYSTEM',
+      action: 'EVENT_PAYMENT_WEBHOOK_CAPTURED',
+      targetCollection: COLLECTIONS.EVENT_PAYMENTS,
+      targetId: orderId,
+      metadata: { eventId, eventName, eventRegistrationId: info.eventRegistrationId },
     });
   }
 
@@ -921,4 +1042,357 @@ export async function reconcilePaymentStatusHandler(
   }
 
   return { ok: true, status: existing.status, matrimonyId: existing.matrimonyId };
+}
+
+export async function finalizeEventPaymentInTx(params: {
+  tx: FirebaseFirestore.Transaction;
+  eventPaymentRef: FirebaseFirestore.DocumentReference;
+  eventPaymentDoc: EventPaymentDocument;
+  razorpayPaymentId: string;
+  paymentMethod: string | null;
+  signatureVerified: boolean;
+  webhookVerified: boolean;
+  webhookEventId: string | null;
+}) {
+  const {
+    tx,
+    eventPaymentRef,
+    eventPaymentDoc,
+    razorpayPaymentId,
+    paymentMethod,
+    signatureVerified,
+    webhookVerified,
+    webhookEventId,
+  } = params;
+
+  const regRef = adminDb.collection(COLLECTIONS.EVENT_REGISTRATIONS).doc(eventPaymentDoc.registrationId);
+  const regSnap = await tx.get(regRef);
+  if (!regSnap.exists) {
+    throw new HttpsError('not-found', 'Event registration not found.');
+  }
+  const reg = regSnap.data() as EventRegistrationDocument;
+
+  if (eventPaymentDoc.paymentStatus === 'SUCCESS' && reg.eventRegistrationId) {
+    if (webhookVerified && !eventPaymentDoc.webhookVerified) {
+      tx.update(eventPaymentRef, {
+        webhookVerified: true,
+        webhookEventId: webhookEventId ?? eventPaymentDoc.webhookEventId ?? null,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    }
+    return {
+      alreadyProcessed: true,
+      eventRegistrationId: reg.eventRegistrationId,
+      qrTokenReference: reg.qrTokenReference ?? '',
+      receiptNumber: eventPaymentDoc.receiptNumber ?? '',
+      eventName: reg.eventName,
+      userUid: reg.userUid,
+      registration: reg,
+      qrToken: reg.qrTokenReference ?? '',
+    };
+  }
+
+  const eventRegistrationId = reg.eventRegistrationId ?? (await allocateEventRegistrationIdInTransaction(tx));
+  const receiptNumber = eventPaymentDoc.receiptNumber ?? (await allocateEventReceiptNumberInTransaction(tx));
+  const qrToken = signEventQrPayload({
+    eid: reg.eventId,
+    rid: reg.registrationId,
+    erid: eventRegistrationId,
+  });
+  const qrTokenReference = reg.qrTokenReference ?? qrToken;
+
+  tx.update(eventPaymentRef, {
+    paymentStatus: 'SUCCESS' as PaymentStatus,
+    razorpayPaymentId,
+    receiptNumber,
+    paymentMethod: paymentMethod ?? eventPaymentDoc.paymentMethod ?? null,
+    razorpaySignatureVerified: signatureVerified || eventPaymentDoc.razorpaySignatureVerified,
+    webhookVerified: webhookVerified || eventPaymentDoc.webhookVerified,
+    webhookEventId: webhookEventId ?? eventPaymentDoc.webhookEventId ?? null,
+    failureReason: null,
+    verifiedAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+
+  tx.update(regRef, {
+    eventRegistrationId,
+    qrTokenReference,
+    paymentStatus: 'SUCCESS' as PaymentStatus,
+    paymentId: eventPaymentDoc.paymentId,
+    registrationStatus: reg.registrationStatus === 'CHECKED_IN' ? 'CHECKED_IN' : 'CONFIRMED',
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+
+  return {
+    alreadyProcessed: false,
+    eventRegistrationId,
+    qrTokenReference,
+    qrToken,
+    receiptNumber,
+    eventName: reg.eventName,
+    userUid: reg.userUid,
+    registration: {
+      ...reg,
+      eventRegistrationId,
+      qrTokenReference,
+      paymentStatus: 'SUCCESS' as PaymentStatus,
+      paymentId: eventPaymentDoc.paymentId,
+      registrationStatus: 'CONFIRMED' as const,
+    },
+  };
+}
+
+export async function createEventPaymentOrderHandler(
+  uid: string,
+  rawInput: unknown,
+  publicKeyId: string,
+  gateway: RazorpayGateway
+) {
+  const parsed = createEventPaymentOrderSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    throw new HttpsError('invalid-argument', 'Valid registrationId is required.');
+  }
+  const { registrationId } = parsed.data;
+
+  const [userSnap, privateSnap, regSnap] = await Promise.all([
+    adminDb.collection(COLLECTIONS.USERS).doc(uid).get(),
+    adminDb.collection(COLLECTIONS.PROFILE_PRIVATE).doc(uid).get(),
+    adminDb.collection(COLLECTIONS.EVENT_REGISTRATIONS).doc(registrationId).get(),
+  ]);
+
+  if (!userSnap.exists || !regSnap.exists) {
+    throw new HttpsError('not-found', 'Event registration record not found.');
+  }
+  const userData = userSnap.data() as UserDocument;
+  const regDoc = regSnap.data() as EventRegistrationDocument;
+
+  if (regDoc.userUid !== uid) {
+    throw new HttpsError('permission-denied', 'You cannot initiate payment for another member’s event registration.');
+  }
+  if (regDoc.paymentStatus === 'SUCCESS') {
+    throw new HttpsError('already-exists', 'Event registration payment has already been completed.');
+  }
+  if (regDoc.totalAmountInr <= 0) {
+    throw new HttpsError('failed-precondition', 'Free events do not require Razorpay payment.');
+  }
+
+  const amountInr = regDoc.totalAmountInr;
+  const amountPaise = Math.round(amountInr * 100);
+
+  const existingSnap = await adminDb
+    .collection(COLLECTIONS.EVENT_PAYMENTS)
+    .where('userUid', '==', uid)
+    .orderBy('createdAt', 'desc')
+    .limit(10)
+    .get();
+
+  const matchingActive = existingSnap.docs
+    .map((d) => d.data() as EventPaymentDocument)
+    .find(
+      (p) =>
+        p.registrationId === registrationId &&
+        (p.paymentStatus === 'CREATED' || p.paymentStatus === 'PENDING') &&
+        p.amountPaise === amountPaise
+    );
+
+  const privData = privateSnap.exists ? (privateSnap.data() as ProfilePrivateDocument) : null;
+
+  if (matchingActive) {
+    return {
+      orderId: matchingActive.razorpayOrderId,
+      amountPaise: matchingActive.amountPaise,
+      amountInr: matchingActive.amountInr,
+      currency: 'INR' as const,
+      keyId: publicKeyId,
+      purpose: PAYMENT_PURPOSES.COMMUNITY_EVENT_REGISTRATION,
+      eventName: regDoc.eventName,
+      memberName: regDoc.participantDetails.fullName || userData.displayName,
+      memberEmail: privData?.email ?? userData.email ?? '',
+      memberPhone: privData?.mobileNumber ?? userData.phoneNumber ?? '',
+      reused: true,
+    };
+  }
+
+  const shortReceipt = `evt_${registrationId.slice(0, 12)}_${Date.now()}`.slice(0, 40);
+  const rzOrder = await gateway.createOrder({
+    amountPaise,
+    currency: 'INR',
+    receipt: shortReceipt,
+    notes: {
+      uid,
+      purpose: PAYMENT_PURPOSES.COMMUNITY_EVENT_REGISTRATION,
+      eventId: regDoc.eventId,
+      registrationId,
+    },
+  });
+
+  const payDoc: Omit<EventPaymentDocument, 'createdAt' | 'verifiedAt' | 'updatedAt'> & {
+    createdAt: FirebaseFirestore.FieldValue;
+    verifiedAt: null;
+    updatedAt: FirebaseFirestore.FieldValue;
+  } = {
+    paymentId: rzOrder.id,
+    orderId: rzOrder.id,
+    razorpayOrderId: rzOrder.id,
+    razorpayPaymentId: null,
+    userUid: uid,
+    matrimonyId: regDoc.matrimonyId,
+    eventId: regDoc.eventId,
+    registrationId,
+    paymentPurpose: PAYMENT_PURPOSES.COMMUNITY_EVENT_REGISTRATION,
+    amountInr,
+    amountPaise,
+    currency: 'INR',
+    paymentStatus: 'CREATED',
+    razorpaySignatureVerified: false,
+    webhookVerified: false,
+    webhookEventId: null,
+    receiptNumber: null,
+    paymentMethod: null,
+    failureReason: null,
+    refundStatus: 'NONE',
+    refundAmount: null,
+    refundReference: null,
+    refundReason: null,
+    createdAt: FieldValue.serverTimestamp(),
+    verifiedAt: null,
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+
+  await adminDb.collection(COLLECTIONS.EVENT_PAYMENTS).doc(rzOrder.id).set(payDoc);
+  await adminDb.collection(COLLECTIONS.EVENT_REGISTRATIONS).doc(registrationId).update({
+    paymentId: rzOrder.id,
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+
+  await writeAuditLog({
+    actorUid: uid,
+    actorRole: userData.role,
+    action: 'EVENT_PAYMENT_ORDER_CREATED',
+    targetCollection: COLLECTIONS.EVENT_PAYMENTS,
+    targetId: rzOrder.id,
+    metadata: {
+      eventId: regDoc.eventId,
+      registrationId,
+      amountPaise,
+      purpose: PAYMENT_PURPOSES.COMMUNITY_EVENT_REGISTRATION,
+    },
+  });
+
+  return {
+    orderId: rzOrder.id,
+    amountPaise,
+    amountInr,
+    currency: 'INR' as const,
+    keyId: publicKeyId,
+    purpose: PAYMENT_PURPOSES.COMMUNITY_EVENT_REGISTRATION,
+    eventName: regDoc.eventName,
+    memberName: regDoc.participantDetails.fullName || userData.displayName,
+    memberEmail: privData?.email ?? userData.email ?? '',
+    memberPhone: privData?.mobileNumber ?? userData.phoneNumber ?? '',
+    reused: false,
+  };
+}
+
+export async function verifyEventPaymentHandler(
+  uid: string,
+  rawInput: unknown,
+  keySecret: string,
+  gateway: RazorpayGateway
+) {
+  const parsed = verifyPaymentSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    throw new HttpsError('invalid-argument', 'Valid Razorpay order, payment ID, and signature are required.');
+  }
+  const { razorpayOrderId, razorpayPaymentId, razorpaySignature } = parsed.data;
+
+  const signatureOk = verifyRazorpaySignature(
+    razorpayOrderId,
+    razorpayPaymentId,
+    razorpaySignature,
+    keySecret
+  );
+
+  if (!signatureOk) {
+    throw new HttpsError('permission-denied', 'Payment signature verification failed.');
+  }
+
+  const rzPayment = await gateway.fetchPayment(razorpayPaymentId);
+  if (rzPayment.order_id !== razorpayOrderId) {
+    throw new HttpsError('permission-denied', 'Payment ID does not match Razorpay order ID.');
+  }
+  if (rzPayment.currency !== 'INR') {
+    throw new HttpsError('failed-precondition', 'Unsupported payment currency.');
+  }
+  if (rzPayment.status !== 'captured') {
+    throw new HttpsError('failed-precondition', `Event payment is not captured yet (status: ${rzPayment.status}).`);
+  }
+
+  const paymentRef = adminDb.collection(COLLECTIONS.EVENT_PAYMENTS).doc(razorpayOrderId);
+  const result = await adminDb.runTransaction(async (tx) => {
+    const snap = await tx.get(paymentRef);
+    if (!snap.exists) {
+      throw new HttpsError('not-found', 'Event payment order not found.');
+    }
+    const payDoc = snap.data() as EventPaymentDocument;
+    if (payDoc.userUid !== uid) {
+      throw new HttpsError('permission-denied', 'You are not authorized to verify this event payment.');
+    }
+    if (payDoc.paymentPurpose !== PAYMENT_PURPOSES.COMMUNITY_EVENT_REGISTRATION) {
+      throw new HttpsError('failed-precondition', 'Order purpose mismatch.');
+    }
+    if (rzPayment.amount !== payDoc.amountPaise) {
+      throw new HttpsError('failed-precondition', 'Event payment amount mismatch.');
+    }
+
+    return finalizeEventPaymentInTx({
+      tx,
+      eventPaymentRef: paymentRef,
+      eventPaymentDoc: payDoc,
+      razorpayPaymentId,
+      paymentMethod: rzPayment.method ?? null,
+      signatureVerified: true,
+      webhookVerified: false,
+      webhookEventId: null,
+    });
+  });
+
+  if (!result.alreadyProcessed) {
+    await dispatchUserNotification({
+      uid,
+      type: 'EVENT_REGISTRATION_CONFIRMED',
+      category: 'EVENT',
+      titleEn: `Event Pass Ready: ${result.eventRegistrationId}`,
+      titleTa: `நிகழ்வு நுழைவுச் சீட்டு தயார்: ${result.eventRegistrationId}`,
+      bodyEn: `Your registration (${result.eventRegistrationId}) for ${result.registration.eventName} is confirmed.`,
+      bodyTa: `${result.registration.eventName} நிகழ்விற்கான உங்கள் பதிவு (${result.eventRegistrationId}) உறுதி செய்யப்பட்டது.`,
+      link: `/events/${result.registration.eventId}`,
+      dedupeKey: `event_reg_paid_${result.eventRegistrationId}`,
+    });
+
+    await writeAuditLog({
+      actorUid: uid,
+      actorRole: 'BRIDE',
+      action: 'EVENT_PAYMENT_VERIFIED_SUCCESS',
+      targetCollection: COLLECTIONS.EVENT_PAYMENTS,
+      targetId: razorpayOrderId,
+      metadata: {
+        razorpayPaymentId,
+        eventId: result.registration.eventId,
+        registrationId: result.registration.registrationId,
+        eventRegistrationId: result.eventRegistrationId,
+        receiptNumber: result.receiptNumber,
+      },
+    });
+  }
+
+  return {
+    ok: true,
+    status: 'SUCCESS' as const,
+    eventRegistrationId: result.eventRegistrationId,
+    receiptNumber: result.receiptNumber,
+    qrToken: result.qrToken ?? null,
+    registration: result.registration,
+    alreadyVerified: result.alreadyProcessed,
+  };
 }

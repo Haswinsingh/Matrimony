@@ -156,3 +156,108 @@ firebase functions:secrets:set RAZORPAY_WEBHOOK_SECRET
 firebase deploy --only functions,hosting --config firebase/firebase.json
 ```
 Switch `firebase use production --config firebase/firebase.json` only after full staging sign-off.
+
+---
+## Additional Windows Development Setup Steps (Stage 12)
+
+### 1. Resolve Firebase CLI Permission Issue
+The `firebase` command is present but fails to read its configuration due to a permission error on the file:
+```
+C:\Users\Slim3i\.config\configstore\firebase-tools.json
+```
+**Fix:**
+1. Ensure the directory exists and you have read/write access:
+   ```powershell
+   New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.config\configstore"
+   icacls "$env:USERPROFILE\.config\configstore" /grant "$env:USERNAME:(OI)(CI)F"
+   ```
+2. Re‑install the Firebase CLI (this will recreate the config file):
+   ```powershell
+   npm uninstall -g firebase-tools   # optional cleanup
+   npm install -g firebase-tools   # requires admin rights or use a user‑level npm prefix
+   ```
+   *If you cannot run with admin rights, install with a user‑local prefix:*
+   ```powershell
+   npm set prefix "%USERPROFILE%\npm-global"
+   npm install -g firebase-tools
+   # Add the bin folder to PATH if not already present:
+   $env:Path += ";%USERPROFILE%\npm-global\node_modules\firebase-tools\bin"
+   ```
+3. Verify the CLI works:
+   ```powershell
+   firebase --version
+   firebase login   # will open a browser for authentication
+   firebase projects:list
+   ```
+
+### 2. Install Node.js 20 LTS (required for Functions)
+The repository specifies `"node": "20"` in `functions/package.json`. You are currently on Node v26, which is newer but **not compatible** with the Functions emulator.
+
+**Recommended side‑by‑side installation using nvm‑windows:**
+```powershell
+# Install nvm‑windows (run once, may request UAC approval)
+winget install --id CoreyButler.NVMforWindows -e
+
+# After installation, open a new PowerShell window
+nvm install 20.18.0   # latest 20.x LTS at time of writing
+nvm use 20.18.0
+node -v               # should show v20.18.0
+npm -v                # should be a compatible npm version (e.g., 9.x)
+```
+If you prefer not to use `nvm`, you can download the Node 20 MSI installer from the official site and install it to a custom directory, then adjust `PATH` to point to that directory *before* running any Firebase commands.
+
+### 3. Install Java JDK 21 LTS (required for Emulator Suite)
+The Emulator Suite needs a JDK. Install via winget:
+```powershell
+winget install --id EclipseAdoptium.Temurin.21.JDK -e
+```
+After installation, set the environment variables (run once):
+```powershell
+[Environment]::SetEnvironmentVariable("JAVA_HOME", "C:\Program Files\Eclipse Adoptium\jdk-21.0.5.11-hotspot", "User")
+$env:Path += ";$env:JAVA_HOME\bin"
+java -version   # should display version 21
+```
+
+### 4. Verify Emulator Configuration
+Ensure the emulator ports are correctly defined in `firebase/firebase.json` (already present). Then start all emulators in one step:
+```powershell
+# Build functions first (required for TypeScript projects)
+cd functions
+npm install   # install deps if not already present
+npm run build
+cd ..
+# Start emulators
+firebase emulators:start --config firebase/firebase.json --only auth,functions,firestore,storage,hosting
+```
+**Expected output:** each emulator logs a listening address (e.g., Auth on `http://127.0.0.1:9099`). No error about missing Java or Node should appear.
+
+### 5. Testing Commands
+- **Backend unit tests:** `cd functions && npm run typecheck && npm run test`
+- **Frontend unit tests:** `cd frontend && npm run typecheck && npm run test`
+- **Integration validator (with emulators running):**
+  ```powershell
+  $env:FIRESTORE_EMULATOR_HOST="127.0.0.1:8080"
+  $env:FIREBASE_AUTH_EMULATOR_HOST="127.0.0.1:9099"
+  cd functions
+  npm run validate:firebase -- --live
+  ```
+
+### 6. Summary of Current Versions (after fixing above)
+| Tool | Command | Expected Version |
+|------|---------|------------------|
+| Node | `node -v` | v20.18.0 |
+| npm | `npm -v` | 9.x (compatible with Node 20) |
+| Java | `java -version` | 21.x |
+| Firebase CLI | `firebase --version` | >=13.0.0 |
+| Git | `git --version` | 2.56.1 |
+| Android Studio (optional) | `studio.exe --version` | any recent release |
+
+### 7. Next Steps for You
+1. Run the **Node** and **Java** installation steps above.
+2. Fix the **Firebase CLI** permission issue and re‑install the CLI.
+3. Verify the versions listed in the *Summary* table.
+4. Execute the **Emulator startup** command and confirm all services start without errors.
+5. Run the testing commands to ensure the codebase passes type‑check, build, and tests.
+6. Once everything is green, you can proceed with the remaining stages of Phase 4.
+
+---

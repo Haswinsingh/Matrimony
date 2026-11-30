@@ -2,11 +2,14 @@ import { onCall } from 'firebase-functions/v2/https';
 import { requireAuth } from '../utils/errors';
 import {
   deleteNotificationHandler,
+  getNotificationPreferencesHandler,
   getNotificationsHandler,
   getUnreadNotificationCountHandler,
   markAllNotificationsReadHandler,
   markNotificationReadHandler,
+  registerFcmTokenHandler,
   submitSupportInquiryHandler,
+  updateNotificationPreferencesHandler,
 } from './notificationService';
 
 export const getNotifications = onCall(async (request) => {
@@ -37,4 +40,19 @@ export const getUnreadNotificationCount = onCall(async (request) => {
 export const submitSupportInquiry = onCall(async (request) => {
   const uid = request.auth?.uid ?? null;
   return submitSupportInquiryHandler(uid, request.data);
+});
+
+export const getNotificationPreferences = onCall(async (request) => {
+  const uid = requireAuth(request);
+  return getNotificationPreferencesHandler(uid);
+});
+
+export const updateNotificationPreferences = onCall(async (request) => {
+  const uid = requireAuth(request);
+  return updateNotificationPreferencesHandler(uid, request.data);
+});
+
+export const registerFcmToken = onCall(async (request) => {
+  const uid = requireAuth(request);
+  return registerFcmTokenHandler(uid, request.data);
 });

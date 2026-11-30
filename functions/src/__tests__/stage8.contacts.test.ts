@@ -9,7 +9,11 @@ const store = {
   profiles: new Map<string, Record<string, unknown>>(),
   profilePrivate: new Map<string, Record<string, unknown>>(),
   contactRequests: new Map<string, Record<string, unknown>>(),
+  conversations: new Map<string, Record<string, unknown>>(),
+  whatsappConsents: new Map<string, Record<string, unknown>>(),
+  privacySettings: new Map<string, Record<string, unknown>>(),
   notifications: new Map<string, Record<string, unknown>>(),
+  notificationPreferences: new Map<string, Record<string, unknown>>(),
   reports: new Map<string, Record<string, unknown>>(),
   rateLimits: new Map<string, Record<string, unknown>>(),
   auditLogs: new Map<string, Record<string, unknown>>(),
@@ -27,8 +31,16 @@ function getMap(col: string) {
       return store.profilePrivate;
     case 'contactRequests':
       return store.contactRequests;
+    case 'conversations':
+      return store.conversations;
+    case 'whatsappConsents':
+      return store.whatsappConsents;
+    case 'privacySettings':
+      return store.privacySettings;
     case 'notifications':
       return store.notifications;
+    case 'notificationPreferences':
+      return store.notificationPreferences;
     case 'reports':
       return store.reports;
     case 'rateLimits':
@@ -227,6 +239,11 @@ function seedMember(
   });
 }
 
+import {
+  requestWhatsAppConsentHandler,
+  respondWhatsAppConsentHandler,
+} from '../messaging/messagingService';
+
 describe('Stage 8 – Contact Privacy, Contact Requests & Notification System', () => {
   beforeEach(() => {
     seqCounter = 0;
@@ -235,7 +252,11 @@ describe('Stage 8 – Contact Privacy, Contact Requests & Notification System', 
     store.profiles.clear();
     store.profilePrivate.clear();
     store.contactRequests.clear();
+    store.conversations.clear();
+    store.whatsappConsents.clear();
+    store.privacySettings.clear();
     store.notifications.clear();
+    store.notificationPreferences.clear();
     store.reports.clear();
     store.rateLimits.clear();
     store.auditLogs.clear();
@@ -347,8 +368,26 @@ describe('Stage 8 – Contact Privacy, Contact Requests & Notification System', 
     const pendingStatus = await getContactAccessStatusHandler('groom_1', { targetUid: 'bride_1' });
     expect(pendingStatus).toMatchObject({ status: 'PENDING', canRevealContact: false, direction: 'SENT' });
 
-    // Accept
-    await respondToContactRequestHandler('bride_1', { requestId: req.requestId, action: 'ACCEPT' });
+    // Accept creates conversation, unlocks phone/email ONLY — WhatsApp link stays locked until mutual consent
+    const acceptRes = await respondToContactRequestHandler('bride_1', {
+      requestId: req.requestId,
+      action: 'ACCEPT',
+    });
+
+    const detailsBeforeWaConsent = await getAuthorizedContactDetailsHandler('groom_1', {
+      targetUid: 'bride_1',
+    });
+    expect(detailsBeforeWaConsent.mobileNumber).toContain('+919876543');
+    expect(detailsBeforeWaConsent.email).toBe('bride_1@example.com');
+    expect(detailsBeforeWaConsent.whatsappAllowed).toBe(false);
+    expect(detailsBeforeWaConsent.whatsappLink).toBeNull();
+
+    // Mutual WhatsApp consent grants WhatsApp channel link
+    await requestWhatsAppConsentHandler('groom_1', { conversationId: acceptRes.conversationId });
+    await respondWhatsAppConsentHandler('bride_1', {
+      conversationId: acceptRes.conversationId,
+      action: 'ACCEPT',
+    });
 
     const details = await getAuthorizedContactDetailsHandler('groom_1', { targetUid: 'bride_1' });
     expect(details.mobileNumber).toContain('+919876543');
