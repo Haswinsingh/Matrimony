@@ -18,6 +18,7 @@ export interface IUser extends Document {
   refreshTokenHashes: string[];
   refreshTokens: IRefreshTokenRecord[];
   role: UserRole;
+  adminPermissions?: string[];
   gender: Gender;
   isEmailVerified: boolean;
   isMobileVerified: boolean;
@@ -98,6 +99,10 @@ const userSchema = new Schema<IUser>(
       type: String,
       enum: ['USER', 'ADMIN', 'SUPER_ADMIN'],
       default: 'USER',
+    },
+    adminPermissions: {
+      type: [String],
+      default: [],
     },
     gender: {
       type: String,

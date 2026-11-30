@@ -77,3 +77,21 @@ export async function deleteFromCloudinary(
   ensureCloudinaryConfigured();
   await cloudinary.uploader.destroy(publicId, { resource_type: resourceType });
 }
+
+export function getSignedAssetUrl(
+  publicId: string,
+  resourceType: 'image' | 'raw' = 'image',
+): string {
+  if (env.NODE_ENV === 'test') {
+    return `https://res.cloudinary.com/test-cloud/${resourceType}/authenticated/signed/${publicId}?sig=test`;
+  }
+
+  ensureCloudinaryConfigured();
+  return cloudinary.url(publicId, {
+    resource_type: resourceType,
+    type: 'authenticated',
+    sign_url: true,
+    secure: true,
+    expires_at: Math.floor(Date.now() / 1000) + 300, // 5-minute signed URL
+  });
+}

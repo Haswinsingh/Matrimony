@@ -20,6 +20,11 @@ import shortlistsRoutes from './routes/shortlists.routes';
 import interestsRoutes from './routes/interests.routes';
 import blocksRoutes from './routes/blocks.routes';
 import reportsRoutes from './routes/reports.routes';
+import membershipsRoutes from './routes/memberships.routes';
+import paymentsRoutes from './routes/payments.routes';
+import notificationsRoutes from './routes/notifications.routes';
+import notificationPreferencesRoutes from './routes/notificationPreferences.routes';
+import uploadsRoutes from './routes/uploads.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -63,7 +68,14 @@ export function createApp(): Express {
     }),
   );
 
-  app.use(express.json({ limit: '1mb' }));
+  app.use(
+    express.json({
+      limit: '1mb',
+      verify: (req, _res, buf) => {
+        (req as express.Request & { rawBody?: Buffer }).rawBody = buf;
+      },
+    }),
+  );
   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
   app.use(cookieParser());
 
@@ -82,6 +94,11 @@ export function createApp(): Express {
   app.use(`${apiPrefix}/interests`, interestsRoutes);
   app.use(`${apiPrefix}/blocks`, blocksRoutes);
   app.use(`${apiPrefix}/reports`, reportsRoutes);
+  app.use(`${apiPrefix}/memberships`, membershipsRoutes);
+  app.use(`${apiPrefix}/payments`, paymentsRoutes);
+  app.use(`${apiPrefix}/notifications`, notificationsRoutes);
+  app.use(`${apiPrefix}/notification-preferences`, notificationPreferencesRoutes);
+  app.use(`${apiPrefix}/uploads`, uploadsRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

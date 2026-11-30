@@ -5,6 +5,7 @@ import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../ui/Button';
 import { LanguageSwitcher } from '../ui/LanguageSwitcher';
+import { NotificationBell } from '../notifications/NotificationBell';
 import { MobileNavigation } from './MobileNavigation';
 
 export function Navbar() {
@@ -49,6 +50,7 @@ export function Navbar() {
 
         <div className="hidden lg:flex items-center gap-3">
           <LanguageSwitcher />
+          <NotificationBell />
           {isAuthenticated ? (
             <>
               <Link to="/dashboard">

@@ -45,6 +45,24 @@ export const TAMIL_NAKSHATRAS = [
   'REVATHI',
 ] as const;
 
+export const TAMIL_PLANETS = [
+  'SURYAN',
+  'CHANDRAN',
+  'SEVVA',
+  'BUDHAN',
+  'GURU',
+  'SUKRAN',
+  'SANI',
+  'RAHU',
+  'KETU',
+  'LAGNAM',
+] as const;
+
+export interface IPlanetaryPosition {
+  planet: (typeof TAMIL_PLANETS)[number];
+  rasi: (typeof TAMIL_RASIS)[number];
+}
+
 export interface IHoroscopeDetails extends Document {
   userId: Types.ObjectId;
   rasi: (typeof TAMIL_RASIS)[number];
@@ -54,12 +72,21 @@ export interface IHoroscopeDetails extends Document {
   birthDate: Date;
   birthTime: string;
   birthPlace: string;
+  planetaryPositions: IPlanetaryPosition[];
   horoscopeDocumentUrl?: string;
   horoscopeDocumentPublicId?: string;
   isPublic: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
+
+const planetaryPositionSchema = new Schema<IPlanetaryPosition>(
+  {
+    planet: { type: String, enum: TAMIL_PLANETS, required: true },
+    rasi: { type: String, enum: TAMIL_RASIS, required: true },
+  },
+  { _id: false },
+);
 
 const horoscopeDetailsSchema = new Schema<IHoroscopeDetails>(
   {
@@ -95,6 +122,10 @@ const horoscopeDetailsSchema = new Schema<IHoroscopeDetails>(
       type: String,
       required: [true, 'Birth place is required'],
       trim: true,
+    },
+    planetaryPositions: {
+      type: [planetaryPositionSchema],
+      default: [],
     },
     horoscopeDocumentUrl: { type: String, trim: true },
     horoscopeDocumentPublicId: { type: String, trim: true },

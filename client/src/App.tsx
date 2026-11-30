@@ -1,6 +1,6 @@
-import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
+import { AdminLayout } from './layouts/AdminLayout';
 import { DashboardLayout } from './layouts/DashboardLayout';
 import { MainLayout } from './layouts/MainLayout';
 import { HomePage } from './pages/HomePage';
@@ -11,13 +11,25 @@ import { RegisterPage } from './pages/auth/RegisterPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { VerifyAccountPage } from './pages/auth/VerifyAccountPage';
 import { AccountSettingsPage } from './pages/dashboard/AccountSettingsPage';
-import { DashboardSectionEmptyPage } from './pages/dashboard/DashboardSectionEmptyPage';
-import { HoroscopePage } from './pages/dashboard/HoroscopePage';
 import { MyProfilePage } from './pages/dashboard/MyProfilePage';
 import { OverviewPage } from './pages/dashboard/OverviewPage';
 import { PhotosPage } from './pages/dashboard/PhotosPage';
 import { PreferencesPage } from './pages/dashboard/PreferencesPage';
 import { PrivacySettingsPage } from './pages/dashboard/PrivacySettingsPage';
+import { CompatibilityReportPage } from './pages/horoscope/CompatibilityReportPage';
+import { CompatibilitySearchPage } from './pages/horoscope/CompatibilitySearchPage';
+import { HoroscopeDashboardPage } from './pages/horoscope/HoroscopeDashboardPage';
+import { AdminActivityLogsPage } from './pages/admin/AdminActivityLogsPage';
+import { AdminManagementPage } from './pages/admin/AdminManagementPage';
+import { AdminOverviewPage } from './pages/admin/AdminOverviewPage';
+import { AdminPaymentsPage } from './pages/admin/AdminPaymentsPage';
+import { NotificationCenterPage } from './pages/notifications/NotificationCenterPage';
+import { NotificationPreferencesPage } from './pages/notifications/NotificationPreferencesPage';
+import { MemberDetailsPage } from './pages/admin/MemberDetailsPage';
+import { MemberManagementPage } from './pages/admin/MemberManagementPage';
+import { PendingApprovalsPage } from './pages/admin/PendingApprovalsPage';
+import { ProfileVerificationPage } from './pages/admin/ProfileVerificationPage';
+import { ReportManagementPage } from './pages/admin/ReportManagementPage';
 import { AdvancedSearchPage } from './pages/discovery/AdvancedSearchPage';
 import { BlockedProfilesPage } from './pages/discovery/BlockedProfilesPage';
 import { ProfileDetailsPage } from './pages/discovery/ProfileDetailsPage';
@@ -25,6 +37,11 @@ import { ReceivedInterestsPage } from './pages/discovery/ReceivedInterestsPage';
 import { RecommendedMatchesPage } from './pages/discovery/RecommendedMatchesPage';
 import { SentInterestsPage } from './pages/discovery/SentInterestsPage';
 import { ShortlistedProfilesPage } from './pages/discovery/ShortlistedProfilesPage';
+import { CheckoutPage } from './pages/payments/CheckoutPage';
+import { MembershipDashboardPage } from './pages/payments/MembershipDashboardPage';
+import { PaymentFailurePage } from './pages/payments/PaymentFailurePage';
+import { PaymentHistoryPage } from './pages/payments/PaymentHistoryPage';
+import { PaymentSuccessPage } from './pages/payments/PaymentSuccessPage';
 import { AboutPage } from './pages/public/AboutPage';
 import { ContactPage } from './pages/public/ContactPage';
 import { FaqPage } from './pages/public/FaqPage';
@@ -35,7 +52,6 @@ import { TermsPage } from './pages/public/TermsPage';
 import { GuestRoute, ProtectedRoute } from './routes/ProtectedRoute';
 
 function DashboardRoutes() {
-  const { t } = useTranslation();
   return (
     <Routes>
       <Route element={<MainLayout />}>
@@ -58,6 +74,9 @@ function DashboardRoutes() {
         <Route element={<ProtectedRoute />}>
           <Route path="/verify-account" element={<VerifyAccountPage />} />
           <Route path="/complete-registration" element={<RegistrationWizardPage />} />
+          <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/payment/success" element={<PaymentSuccessPage />} />
+          <Route path="/payment/failure" element={<PaymentFailurePage />} />
 
           <Route path="/dashboard" element={<DashboardLayout />}>
             <Route index element={<OverviewPage />} />
@@ -66,23 +85,36 @@ function DashboardRoutes() {
             <Route path="profile" element={<MyProfilePage />} />
             <Route path="profile/:id" element={<ProfileDetailsPage />} />
             <Route path="preferences" element={<PreferencesPage />} />
-            <Route path="horoscope" element={<HoroscopePage />} />
+            <Route path="horoscope" element={<HoroscopeDashboardPage />} />
+            <Route path="compatibility" element={<CompatibilitySearchPage />} />
+            <Route path="compatibility/:id" element={<CompatibilityReportPage />} />
             <Route path="photos" element={<PhotosPage />} />
             <Route path="shortlists" element={<ShortlistedProfilesPage />} />
             <Route path="interests" element={<SentInterestsPage />} />
             <Route path="interests/received" element={<ReceivedInterestsPage />} />
             <Route path="blocks" element={<BlockedProfilesPage />} />
-            <Route
-              path="notifications"
-              element={
-                <DashboardSectionEmptyPage
-                  title={t('dash.nav.notifications')}
-                  description={t('dash.emptySections.notificationsDesc')}
-                />
-              }
-            />
+            <Route path="membership" element={<MembershipDashboardPage />} />
+            <Route path="payments" element={<PaymentHistoryPage />} />
+            <Route path="notifications" element={<NotificationCenterPage />} />
+            <Route path="notification-preferences" element={<NotificationPreferencesPage />} />
             <Route path="privacy" element={<PrivacySettingsPage />} />
             <Route path="settings" element={<AccountSettingsPage />} />
+          </Route>
+        </Route>
+
+        <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN']} />}>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminOverviewPage />} />
+            <Route path="members" element={<MemberManagementPage />} />
+            <Route path="members/:id" element={<MemberDetailsPage />} />
+            <Route path="approvals" element={<PendingApprovalsPage />} />
+            <Route path="verification" element={<ProfileVerificationPage />} />
+            <Route path="reports" element={<ReportManagementPage />} />
+            <Route path="payments" element={<AdminPaymentsPage />} />
+            <Route path="logs" element={<AdminActivityLogsPage />} />
+            <Route element={<ProtectedRoute allowedRoles={['SUPER_ADMIN']} />}>
+              <Route path="administrators" element={<AdminManagementPage />} />
+            </Route>
           </Route>
         </Route>
 

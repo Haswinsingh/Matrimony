@@ -256,6 +256,7 @@ export async function getMyHoroscope(userId: string) {
     birthDate: horoscope.birthDate.toISOString().slice(0, 10),
     birthTime: horoscope.birthTime,
     birthPlace: horoscope.birthPlace,
+    planetaryPositions: horoscope.planetaryPositions ?? [],
     horoscopeDocumentUrl: horoscope.horoscopeDocumentUrl,
     isPublic: horoscope.isPublic,
   };
@@ -277,6 +278,9 @@ export async function updateMyHoroscope(
   horoscope.birthDate = new Date(input.birthDate);
   horoscope.birthTime = input.birthTime;
   horoscope.birthPlace = input.birthPlace;
+  if (input.planetaryPositions !== undefined) {
+    horoscope.planetaryPositions = input.planetaryPositions;
+  }
   if (input.isPublic !== undefined) horoscope.isPublic = input.isPublic;
   await horoscope.save();
 

@@ -54,3 +54,13 @@
 - `blocks` (`Block`): `{ blockerId, blockedUserId }` with unique index `{ blockerId: 1, blockedUserId: 1 }`.
 - `reports` (`ProfileReport`): `{ reporterId, reportedUserId, reason, details, status, reviewedBy, reviewedAt, resolutionNotes }`.
 - `notifications` (`Notification`): `{ userId, type, title, message, relatedUserId, isRead }`.
+- `adminLogs` (`AdminLog`, updated Phase 9): Immutable audit log (`pre('updateOne'/'deleteOne'/'findOneAndUpdate'/'findOneAndDelete')` mutation blockers) storing `adminId`, `action`, `targetType`, `targetId`, `previousState`, `newState`, `reason`, `ipAddress`, `userAgent`.
+- `profiles` (`Profile`, updated Phase 9): Added `reviewHistory`, `rejectionReason`, `correctionNote`, `verificationEvidence`, `verifiedAt`, `verifiedBy`.
+- `membershipPlans` (`MembershipPlan`): Configurable tiers (`FREE`, `BASIC`, `PREMIUM`, `PREMIUM_PLUS`) with `pricePaise`, `durationDays`, `interactionLimit`, `features`.
+- `subscriptions` (`MembershipSubscription`): `{ userId, planId, tier, status, startDate, endDate, paymentId }`.
+- `payments` (`Payment`): `{ userId, planId, tier, amountPaise, razorpayOrderId, razorpayPaymentId, razorpaySignatureVerified, status, actionType }` (deletion blocked via pre-hooks).
+- `paymentWebhookEvents` (`PaymentWebhookEvent`): Unique `eventId` store for webhook idempotency.
+- `refunds` (`Refund`): `{ paymentId, userId, amountPaise, reason, status, reviewedBy, resolutionNotes }`.
+- `notifications` (`Notification`, updated Phase 11): `{ userId, type, category, title, message, relatedUserId, dedupeKey, isRead, deliveryStatus }` with unique sparse `{ userId: 1, dedupeKey: 1 }` deduplication index.
+- `notificationPreferences` (`NotificationPreference`): `{ userId, emailEnabled, smsEnabled, inAppEnabled, matchNotifications, interestNotifications, membershipNotifications, marketingNotifications, securityAlertsEnabled (immutable: true) }`.
+- `mediaFiles` (`MediaFile`): `{ userId, publicId, url, category, mimeType, sizeBytes, resourceType, isPrivate }`.

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { TAMIL_NAKSHATRAS, TAMIL_RASIS } from '../models';
+import { TAMIL_NAKSHATRAS, TAMIL_PLANETS, TAMIL_RASIS } from '../models';
 
 export const updateMyProfileSchema = z
   .object({
@@ -63,6 +63,15 @@ export const updateHoroscopeSchema = z
       .refine((v) => !Number.isNaN(Date.parse(v)), 'Valid birth date is required'),
     birthTime: z.string().trim().min(2).max(40),
     birthPlace: z.string().trim().min(2).max(120),
+    planetaryPositions: z
+      .array(
+        z.object({
+          planet: z.enum(TAMIL_PLANETS),
+          rasi: z.enum(TAMIL_RASIS),
+        }),
+      )
+      .max(10)
+      .optional(),
     isPublic: z.boolean().optional(),
   })
   .strict();

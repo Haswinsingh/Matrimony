@@ -1,22 +1,46 @@
 import { Check } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { SectionHeading } from '../../components/ui/SectionHeading';
+import { useAuth } from '../../contexts/AuthContext';
+import { api } from '../../services/api';
+
+interface ApiPlan {
+  tier: string;
+  name: string;
+  priceInr: number;
+  durationDays: number;
+  features: string[];
+}
 
 export function MembershipPlansPage() {
   const { t } = useTranslation();
+  const { isAuthenticated } = useAuth();
+  const [apiPlans, setApiPlans] = useState<ApiPlan[] | null>(null);
 
-  const plans = [
+  useEffect(() => {
+    api
+      .get('/memberships/plans')
+      .then((res) => {
+        if (Array.isArray(res.data?.data) && res.data.data.length > 0) {
+          setApiPlans(res.data.data);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const fallbackPlans = [
     {
-      key: 'free',
+      tier: 'FREE',
       name: t('plans.free.name'),
       price: t('plans.free.price'),
       featured: false,
       features: [t('plans.free.f1'), t('plans.free.f2'), t('plans.free.f3'), t('plans.free.f4')],
     },
     {
-      key: 'basic',
+      tier: 'BASIC',
       name: t('plans.basic.name'),
       price: t('plans.basic.price'),
       featured: false,
@@ -28,7 +52,7 @@ export function MembershipPlansPage() {
       ],
     },
     {
-      key: 'premium',
+      tier: 'PREMIUM',
       name: t('plans.premium.name'),
       price: t('plans.premium.price'),
       featured: true,
@@ -40,7 +64,7 @@ export function MembershipPlansPage() {
       ],
     },
     {
-      key: 'premiumPlus',
+      tier: 'PREMIUM_PLUS',
       name: t('plans.premiumPlus.name'),
       price: t('plans.premiumPlus.price'),
       featured: false,
@@ -53,6 +77,16 @@ export function MembershipPlansPage() {
     },
   ];
 
+  const plans = apiPlans
+    ? apiPlans.map((p) => ({
+        tier: p.tier,
+        name: p.name,
+        price: `₹${p.priceInr.toLocaleString('en-IN')}`,
+        featured: p.tier === 'PREMIUM',
+        features: p.features,
+      }))
+    : fallbackPlans;
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-12">
       <SectionHeading title={t('plans.title')} subtitle={t('plans.subtitle')} />
@@ -60,7 +94,7 @@ export function MembershipPlansPage() {
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {plans.map((plan) => (
           <div
-            key={plan.key}
+            key={plan.tier}
             className={`rounded-2xl p-6 flex flex-col justify-between space-y-6 ${
               plan.featured
                 ? 'bg-[#6B1D2F] text-white border-2 border-[#D4AF37] shadow-lg'
@@ -79,7 +113,7 @@ export function MembershipPlansPage() {
 
               <div>
                 <span className="text-3xl font-bold">{plan.price}</span>
-                {plan.key !== 'free' && (
+                {plan.tier !== 'FREE' && (
                   <span className="text-xs opacity-75 ml-1">{t('plans.perMonth')}</span>
                 )}
               </div>
@@ -98,7 +132,10 @@ export function MembershipPlansPage() {
               </ul>
             </div>
 
-            <Link to="/register" className="block">
+            <Link
+              to={isAuthenticated ? `/checkout?tier=${plan.tier}` : '/register'}
+              className="block"
+            >
               <Button
                 variant={plan.featured ? 'secondary' : 'outline'}
                 size="md"

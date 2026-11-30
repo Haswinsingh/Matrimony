@@ -22,4 +22,14 @@ Copy `.env.example` into:
 - `JWT_ISSUER` / `JWT_AUDIENCE`: Defaults to `tamil-matrimony-api` / `tamil-matrimony-client`.
 - **One-Time `SUPER_ADMIN` Provisioning**: Run `npm --prefix server exec tsx src/scripts/provisionSuperAdmin.ts` with `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_MOBILE`, and `SUPER_ADMIN_PASSWORD` set in the environment.
 
+### Razorpay Payment Configuration (`server/.env`)
+- `RAZORPAY_KEY_ID` (use `rzp_test_*` for test mode)
+- `RAZORPAY_KEY_SECRET`
+- `RAZORPAY_WEBHOOK_SECRET`
+- `RAZORPAY_LIVE_MODE=false` (keep `false` until ready for live production payments)
+
+### Email (Resend) & SMS Configuration (`server/.env`)
+- `RESEND_API_KEY` & `EMAIL_FROM` — For branded HTML email notifications.
+- `SMS_PROVIDER` (`disabled` | `msg91` | `twilio`), `SMS_API_KEY`, `SMS_SENDER_ID` — For transactional/OTP SMS delivery.
+
 Never commit `.env` files to version control.

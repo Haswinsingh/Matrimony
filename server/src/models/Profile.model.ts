@@ -63,6 +63,24 @@ export interface IProfile extends Document {
   termsAcceptedAt?: Date;
   submittedAt?: Date;
   approvalStatus: ProfileApprovalStatus;
+  rejectionReason?: string;
+  correctionNote?: string;
+  verificationEvidence?: string;
+  verifiedAt?: Date;
+  verifiedBy?: Types.ObjectId;
+  reviewHistory: Array<{
+    action:
+      | 'APPROVED'
+      | 'REJECTED'
+      | 'CORRECTION_REQUESTED'
+      | 'SUSPENDED'
+      | 'RESTORED'
+      | 'VERIFIED';
+    reason?: string;
+    internalNote?: string;
+    adminId: Types.ObjectId;
+    createdAt: Date;
+  }>;
   isVerified: boolean;
   membershipTier: MembershipTier;
   profileCompletion: number;
@@ -187,6 +205,31 @@ const profileSchema = new Schema<IProfile>(
       enum: ['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED'],
       default: 'PENDING',
     },
+    rejectionReason: { type: String, trim: true, maxlength: 500 },
+    correctionNote: { type: String, trim: true, maxlength: 500 },
+    verificationEvidence: { type: String, trim: true, maxlength: 500 },
+    verifiedAt: { type: Date },
+    verifiedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+    reviewHistory: [
+      {
+        action: {
+          type: String,
+          enum: [
+            'APPROVED',
+            'REJECTED',
+            'CORRECTION_REQUESTED',
+            'SUSPENDED',
+            'RESTORED',
+            'VERIFIED',
+          ],
+          required: true,
+        },
+        reason: { type: String, trim: true, maxlength: 500 },
+        internalNote: { type: String, trim: true, maxlength: 1000 },
+        adminId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+        createdAt: { type: Date, default: Date.now },
+      },
+    ],
     isVerified: { type: Boolean, default: false },
     membershipTier: {
       type: String,

@@ -73,7 +73,9 @@ All dashboard endpoints require `Authorization: Bearer <accessToken>` and enforc
 - `GET /api/v1/profiles/me` — Returns `MyProfileDTO` for the authenticated member.
 - `PATCH /api/v1/profiles/me` — Updates editable personal, education/career, family, and `aboutMe` fields (rejects unknown/admin fields via `.strict()`).
 - `GET /api/v1/preferences/me` & `PATCH /api/v1/preferences/me` — Fetches and updates `PartnerPreferences`.
-- `GET /api/v1/horoscope/me` & `PATCH /api/v1/horoscope/me` — Fetches and updates `HoroscopeDetails`.
+- `GET /api/v1/horoscope/me` & `PATCH /api/v1/horoscope/me` — Fetches and updates `HoroscopeDetails` (including optional `planetaryPositions`).
+- `GET /api/v1/horoscope/chart` — Returns 12-house South Indian Rasi chart grid for the authenticated member.
+- `GET /api/v1/horoscope/compatibility?targetUserId=...` & `GET /api/v1/horoscope/compatibility/:id` — Evaluates traditional 10-Porutham compatibility (enforcing approval, block, and horoscope visibility rules).
 - `GET /api/v1/users/me/settings` & `PATCH /api/v1/users/me/settings` — Fetches and updates privacy controls and active session count.
 - `POST /api/v1/users/me/deactivate` — Marks deactivation request, hides profile, revokes all refresh sessions, and logs to `AdminLog`.
 
@@ -90,3 +92,37 @@ All discovery and interaction endpoints require authentication (`Authorization: 
 - `GET /api/v1/interests/sent`, `GET /api/v1/interests/received`, `POST /api/v1/interests`, `PATCH /api/v1/interests/:id/withdraw`, `PATCH /api/v1/interests/:id/respond` — Full interest lifecycle with notifications.
 - `GET /api/v1/blocks`, `POST /api/v1/blocks`, `DELETE /api/v1/blocks/:targetUserId` — Block/unblock members (auto-withdraws pending interests).
 - `POST /api/v1/reports` — Submit a profile report for admin review.
+
+---
+
+## Admin Dashboard & Management (`/api/v1/admin`)
+
+Requires `Authorization: Bearer <accessToken>` with `ADMIN` or `SUPER_ADMIN` role.
+
+- `GET /api/v1/admin/dashboard` — Real-time member/approval/report/membership analytics + recent audit logs.
+- `GET /api/v1/admin/members`, `GET /api/v1/admin/members/:id`, `PATCH /api/v1/admin/members/:id/status` — Search/filter members, inspect full details, and suspend/restore accounts.
+- `GET /api/v1/admin/approvals`, `PATCH /api/v1/admin/approvals/:id` — Pending queue and `APPROVED` / `REJECTED` / `CORRECTION_REQUESTED` decisions.
+- `PATCH /api/v1/admin/verification/:id` — Manual administrative verification with evidence & timestamp.
+- `GET /api/v1/admin/reports`, `PATCH /api/v1/admin/reports/:id` — Report queue and resolution workflow.
+- `GET /api/v1/admin/logs` — Immutable administrative audit logs.
+- `GET /api/v1/admin/administrators`, `POST /api/v1/admin/administrators`, `PATCH /api/v1/admin/administrators/:id` — **`SUPER_ADMIN` only** administrator provisioning and permission management.
+
+---
+
+## Memberships & Razorpay Payments (`/api/v1`)
+
+- `GET /api/v1/memberships/plans` — Lists active configurable membership plans.
+- `GET /api/v1/memberships/current` & `GET /api/v1/memberships/history` — Authenticated member's active subscription (with auto-expiry) and history.
+- `POST /api/v1/payments/create-order` — Creates a Razorpay order using server-side plan pricing.
+- `POST /api/v1/payments/verify` — Verifies order ownership and HMAC-SHA256 Razorpay signature before activating membership.
+- `POST /api/v1/payments/webhook` — Raw-body HMAC-SHA256 verified Razorpay webhook with idempotent `PaymentWebhookEvent` deduplication.
+- `GET /api/v1/payments/history` & `POST /api/v1/payments/refunds` — Member transaction history and refund requests.
+- `GET /api/v1/admin/payments`, `PATCH /api/v1/admin/plans/:tier`, `PATCH /api/v1/admin/refunds/:id` — Admin revenue analytics, plan configuration, and refund review.
+
+---
+
+## Notifications & Secure File Uploads (`/api/v1`)
+
+- `GET /api/v1/notifications`, `GET /api/v1/notifications/unread-count`, `PATCH /api/v1/notifications/:id/read`, `PATCH /api/v1/notifications/read-all`, `DELETE /api/v1/notifications/:id` — Paginated notification center with ownership verification.
+- `GET /api/v1/notification-preferences`, `PATCH /api/v1/notification-preferences` — Channel & category preferences (security alerts remain mandatory).
+- `GET /api/v1/uploads`, `POST /api/v1/uploads`, `GET /api/v1/uploads/:id/access`, `DELETE /api/v1/uploads/:id` — Authenticated Cloudinary uploads with magic-byte verification, private signed URL delivery, and ownership checks.

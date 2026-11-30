@@ -7,4 +7,5 @@
 - **Frontend**: Vercel (`client/dist`)
 - **Backend**: Vercel Serverless Functions (`server/src/app.ts`)
 - **Database**: MongoDB Atlas
-- **Media Storage**: Cloudinary
+- **Media Storage**: Cloudinary (with signed URLs for private horoscope & verification documents)
+- **Email / SMS**: Resend & MSG91/Twilio (configured via server environment variables)

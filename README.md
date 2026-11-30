@@ -18,6 +18,10 @@ A production-ready, security-first Tamil Matrimony web and PWA platform built wi
 - **Phase 5**: 8-step matrimonial registration wizard (`RegistrationWizard`, `StepProgress`), bilingual Tamil/English Rasi/Nakshatra/Dosham selectors, Cloudinary + magic-byte file upload validation, save & resume progress, and admin approval submission.
 - **Phase 6**: Member Dashboard with responsive 11-item sidebar (`DashboardLayout`), Overview stats, My Profile editor, Partner Preferences, Horoscope management, Photo manager, Privacy Settings, and Account Settings (password change, active sessions, deactivation request).
 - **Phase 7**: Advanced Partner Search (16+ filters, sorting, pagination), weighted preference-alignment matching engine, Profile Details with mutual-acceptance contact authorization, Shortlists, Interests (send/withdraw/accept/reject + notifications), Block/Unblock, and Profile Reporting.
+- **Phase 8**: Tamil Horoscope & 10-Porutham Compatibility Module (South Indian 12-house Rasi chart with optional planetary positions, printable summary, traditional 10-Porutham rules with methodology notes, and strict horoscope visibility enforcement).
+- **Phase 9**: Admin Dashboard & Member Management (`AdminLayout`, live analytics, pending approval queue with review history, member search/suspend/restore, manual verification, report resolution, `SUPER_ADMIN`-only administrator provisioning, and immutable `AdminLog` audit trail).
+- **Phase 10**: Razorpay Payments & Membership Management (4 configurable tiers, server-side order creation, HMAC-SHA256 signature & raw-body webhook verification with idempotency, subscription expiry/renewal, refund requests, and admin revenue analytics).
+- **Phase 11**: Notifications & Cloud File Management (Notification Center, Bell/Dropdown, Email/SMS retry delivery with Resend/MSG91, bilingual HTML templates, Notification Preferences, and signed private Cloudinary file uploads).
 
 ## Quick Start
 
