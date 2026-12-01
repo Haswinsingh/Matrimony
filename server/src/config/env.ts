@@ -4,13 +4,21 @@ import { z } from 'zod';
 dotenv.config();
 
 const isProd = process.env.NODE_ENV === 'production';
+const isVercel = process.env.VERCEL === '1' || Boolean(process.env.VERCEL_URL);
+const defaultFrontendOrigin =
+  isProd || isVercel ? 'https://matrimony-ten-amber.vercel.app' : 'http://localhost:5173';
+
+function normalizeOrigin(value: string): string {
+  return value.trim().replace(/\/+$/, '');
+}
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(5000),
   API_VERSION: z.string().default('v1'),
-  CLIENT_URL: z.string().url().default('http://localhost:5173'),
-  ALLOWED_ORIGINS: z.string().default('http://localhost:5173'),
+  FRONTEND_URL: z.string().url().optional(),
+  CLIENT_URL: z.string().url().default(defaultFrontendOrigin),
+  ALLOWED_ORIGINS: z.string().default(defaultFrontendOrigin),
   MONGODB_URI: z.string().min(1).optional(),
   JWT_ACCESS_SECRET: z
     .string()
@@ -50,9 +58,45 @@ if (!parsed.success) {
   process.exit(1);
 }
 
+const configuredOrigins = new Set<string>();
+const hasExplicitCors = Boolean(
+  process.env.ALLOWED_ORIGINS || process.env.FRONTEND_URL || process.env.CLIENT_URL,
+);
+
+if (process.env.ALLOWED_ORIGINS || !hasExplicitCors) {
+  for (const raw of parsed.data.ALLOWED_ORIGINS.split(',')) {
+    const normalized = normalizeOrigin(raw);
+    if (normalized && normalized !== '*') {
+      configuredOrigins.add(normalized);
+    }
+  }
+}
+
+if (parsed.data.FRONTEND_URL) {
+  configuredOrigins.add(normalizeOrigin(parsed.data.FRONTEND_URL));
+}
+
+if (process.env.CLIENT_URL || (!parsed.data.FRONTEND_URL && !process.env.ALLOWED_ORIGINS)) {
+  configuredOrigins.add(normalizeOrigin(parsed.data.CLIENT_URL));
+}
+
+if (isProd || isVercel) {
+  // Never leave unconfigured localhost origins active on production serverless runtimes
+  if (!process.env.ALLOWED_ORIGINS) {
+    configuredOrigins.delete('http://localhost:5173');
+  }
+  configuredOrigins.add('https://matrimony-ten-amber.vercel.app');
+}
+
+const resolvedFrontendUrl = normalizeOrigin(
+  parsed.data.FRONTEND_URL ??
+    (process.env.CLIENT_URL ? parsed.data.CLIENT_URL : defaultFrontendOrigin),
+);
+
 export const env = {
   ...parsed.data,
-  allowedOriginsList: parsed.data.ALLOWED_ORIGINS.split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean),
+  isVercel,
+  FRONTEND_URL: resolvedFrontendUrl,
+  CLIENT_URL: resolvedFrontendUrl,
+  allowedOriginsList: Array.from(configuredOrigins),
 };

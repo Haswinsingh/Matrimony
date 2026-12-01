@@ -1,9 +1,22 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5000/api/v1';
+const DEFAULT_API_ORIGIN = import.meta.env.PROD
+  ? 'https://matrimony-bxzo.vercel.app'
+  : 'http://localhost:5000';
+
+export function resolveApiBaseUrl(rawUrl?: string): string {
+  const base = (rawUrl ?? DEFAULT_API_ORIGIN).trim().replace(/\/+$/, '');
+  if (base.endsWith('/api/v1')) {
+    return base;
+  }
+  return `${base}/api/v1`;
+}
+
+const API_BASE_URL = resolveApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
+const CSRF_STORAGE_KEY = 'tm_csrf_token';
 
 let accessTokenStore: string | null = null;
+let csrfTokenStore: string | null = null;
 let refreshPromise: Promise<string | null> | null = null;
 
 export function setAccessToken(token: string | null): void {
@@ -14,10 +27,39 @@ export function getAccessToken(): string | null {
   return accessTokenStore;
 }
 
+function setCsrfToken(token: string | null): void {
+  csrfTokenStore = token;
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      if (token) {
+        window.sessionStorage.setItem(CSRF_STORAGE_KEY, token);
+      } else {
+        window.sessionStorage.removeItem(CSRF_STORAGE_KEY);
+      }
+    }
+  } catch {
+    // Ignore restricted storage contexts
+  }
+}
+
 function getCookie(name: string): string | undefined {
   if (typeof document === 'undefined') return undefined;
   const match = document.cookie.match(new RegExp(`(^| )${name}=([^;]+)`));
   return match ? decodeURIComponent(match[2]) : undefined;
+}
+
+function getCsrfToken(): string | undefined {
+  if (csrfTokenStore) return csrfTokenStore;
+  const fromCookie = getCookie(CSRF_STORAGE_KEY);
+  if (fromCookie) return fromCookie;
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      return window.sessionStorage.getItem(CSRF_STORAGE_KEY) ?? undefined;
+    }
+  } catch {
+    // Ignore restricted storage contexts
+  }
+  return undefined;
 }
 
 export const api = axios.create({
@@ -33,7 +75,7 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
     config.headers.Authorization = `Bearer ${accessTokenStore}`;
   }
 
-  const csrfToken = getCookie('tm_csrf_token');
+  const csrfToken = getCsrfToken();
   if (csrfToken) {
     config.headers['X-CSRF-Token'] = csrfToken;
   }
@@ -43,7 +85,7 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 
 async function silentRefresh(): Promise<string | null> {
   try {
-    const csrfToken = getCookie('tm_csrf_token');
+    const csrfToken = getCsrfToken();
     const res = await axios.post(
       `${API_BASE_URL}/auth/refresh`,
       {},
@@ -53,24 +95,43 @@ async function silentRefresh(): Promise<string | null> {
       },
     );
     const newAccessToken: string | undefined = res.data?.data?.accessToken;
+    const newCsrfToken: string | undefined = res.data?.data?.csrfToken;
+    if (newCsrfToken) {
+      setCsrfToken(newCsrfToken);
+    }
     if (newAccessToken) {
       setAccessToken(newAccessToken);
       return newAccessToken;
     }
     setAccessToken(null);
+    setCsrfToken(null);
     return null;
   } catch {
     setAccessToken(null);
+    setCsrfToken(null);
     return null;
   }
 }
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const responseCsrf: string | undefined = response.data?.data?.csrfToken;
+    if (responseCsrf) {
+      setCsrfToken(responseCsrf);
+    }
+    if (response.config?.url?.includes('/auth/logout')) {
+      setCsrfToken(null);
+    }
+    return response;
+  },
   async (error: AxiosError) => {
     const originalRequest = error.config as
       | (InternalAxiosRequestConfig & { _retry?: boolean })
       | undefined;
+
+    if (originalRequest?.url?.includes('/auth/logout')) {
+      setCsrfToken(null);
+    }
 
     if (
       error.response?.status === 401 &&

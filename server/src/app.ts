@@ -3,8 +3,9 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
+import { connectDatabase } from './config/database';
 import { env } from './config/env';
-import { errorHandler } from './middleware/errorHandler';
+import { AppError, errorHandler } from './middleware/errorHandler';
 import { notFoundHandler } from './middleware/notFound';
 import healthRoutes from './routes/health.routes';
 import authRoutes from './routes/auth.routes';
@@ -45,14 +46,16 @@ export function createApp(): Express {
         if (!origin) {
           return callback(null, true);
         }
-        if (env.allowedOriginsList.includes(origin)) {
+        const normalizedOrigin = origin.trim().replace(/\/+$/, '');
+        if (env.allowedOriginsList.includes(normalizedOrigin)) {
           return callback(null, true);
         }
-        return callback(new Error('Origin not allowed by CORS'));
+        return callback(new AppError('Origin not allowed by CORS', 403));
       },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token'],
+      optionsSuccessStatus: 204,
     }),
   );
 
@@ -81,6 +84,31 @@ export function createApp(): Express {
   app.use(cookieParser());
 
   const apiPrefix = `/api/${env.API_VERSION}`;
+
+  app.use(async (req, _res, next) => {
+    if (
+      env.NODE_ENV === 'test' ||
+      req.path === '/health' ||
+      req.path === `${apiPrefix}/health`
+    ) {
+      next();
+      return;
+    }
+
+    if (!env.MONGODB_URI) {
+      next();
+      return;
+    }
+
+    try {
+      await connectDatabase();
+      next();
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.use('/health', healthRoutes);
   app.use(`${apiPrefix}/health`, healthRoutes);
   app.use(`${apiPrefix}/auth`, authRoutes);
   app.use(`${apiPrefix}/admin`, adminRoutes);

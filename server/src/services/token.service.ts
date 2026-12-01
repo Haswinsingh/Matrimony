@@ -62,11 +62,20 @@ export function parseDurationMs(duration: string): number {
   return amount * multipliers[unit];
 }
 
+function useCrossSiteSecureCookies(): boolean {
+  return (
+    env.NODE_ENV === 'production' ||
+    env.isVercel ||
+    env.FRONTEND_URL.startsWith('https://')
+  );
+}
+
 function baseCookieOptions(): CookieOptions {
+  const crossSite = useCrossSiteSecureCookies();
   return {
     httpOnly: true,
-    secure: env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    secure: crossSite,
+    sameSite: crossSite ? 'none' : 'lax',
     path: '/',
     ...(env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {}),
   };
@@ -75,17 +84,18 @@ function baseCookieOptions(): CookieOptions {
 export function setAuthCookies(res: Response, refreshToken: string): string {
   const maxAge = parseDurationMs(env.JWT_REFRESH_EXPIRES_IN);
   const csrfToken = generateOpaqueToken(24);
+  const crossSite = useCrossSiteSecureCookies();
 
   res.cookie(REFRESH_COOKIE_NAME, refreshToken, {
     ...baseCookieOptions(),
     maxAge,
   });
 
-  // Double-submit CSRF cookie (readable by client JS to send in X-CSRF-Token header)
+  // Double-submit CSRF cookie (readable on same-origin; also returned in JSON response for cross-origin SPAs)
   res.cookie(CSRF_COOKIE_NAME, csrfToken, {
     httpOnly: false,
-    secure: env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    secure: crossSite,
+    sameSite: crossSite ? 'none' : 'lax',
     path: '/',
     maxAge,
     ...(env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {}),
@@ -95,11 +105,12 @@ export function setAuthCookies(res: Response, refreshToken: string): string {
 }
 
 export function clearAuthCookies(res: Response): void {
+  const crossSite = useCrossSiteSecureCookies();
   res.clearCookie(REFRESH_COOKIE_NAME, baseCookieOptions());
   res.clearCookie(CSRF_COOKIE_NAME, {
     httpOnly: false,
-    secure: env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    secure: crossSite,
+    sameSite: crossSite ? 'none' : 'lax',
     path: '/',
     ...(env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {}),
   });
