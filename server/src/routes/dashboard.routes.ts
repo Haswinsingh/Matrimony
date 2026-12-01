@@ -14,3 +14,4 @@ router.get('/male', requireGender('MALE'), getMaleDashboardController);
 router.get('/female', requireGender('FEMALE'), getFemaleDashboardController);
 
 export default router;
+
