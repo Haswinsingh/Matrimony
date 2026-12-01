@@ -13,8 +13,8 @@ export default defineConfig({
         name: 'Tamil Matrimony',
         short_name: 'TamilMatrimony',
         description: 'Trusted Tamil Matrimony platform for meaningful lifelong partnerships',
-        theme_color: '#6B1D2F',
-        background_color: '#FAF6F0',
+        theme_color: '#8B2452',
+        background_color: '#F5F3F8',
         display: 'standalone',
         start_url: '/',
         icons: [

@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { GlassPanel } from '../../components/ui/Glass';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { Toast, type ToastMessage } from '../../components/ui/Toast';
 import { api } from '../../services/api';
@@ -58,17 +59,17 @@ export function NotificationPreferencesPage() {
   if (error) return <ErrorState onRetry={() => void loadPrefs()} />;
 
   return (
-    <div className="bg-white rounded-2xl border border-[#D4AF37]/30 p-6 sm:p-8 shadow-sm space-y-6">
-      <h1 className="text-2xl font-serif font-bold text-[#6B1D2F]">
+    <GlassPanel className="p-6 sm:p-8 space-y-6">
+      <h1 className="text-2xl font-serif font-bold text-[#8B2452]">
         {t('notif.preferencesNav')}
       </h1>
 
-      <div className="p-4 rounded-xl bg-[#FAF6F0] border border-[#D4AF37]/40 flex items-start gap-2.5 text-xs text-[#221F1F]/80">
-        <ShieldCheck className="w-4 h-4 text-[#6B1D2F] shrink-0 mt-0.5" />
+      <div className="p-4 rounded-2xl glass-subtle flex items-start gap-2.5 text-xs text-[#25212A]/85">
+        <ShieldCheck className="w-4 h-4 text-[#8B2452] shrink-0 mt-0.5" />
         <span>{t('notif.securityMandatoryNote')}</span>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-3 text-sm">
+      <form onSubmit={handleSubmit} className="space-y-3.5 text-sm">
         {(
           [
             ['emailEnabled', t('notif.prefEmail')],
@@ -80,14 +81,17 @@ export function NotificationPreferencesPage() {
             ['marketingNotifications', t('notif.prefMarketing')],
           ] as const
         ).map(([key, label]) => (
-          <label key={key} className="flex items-center gap-3 cursor-pointer">
+          <label
+            key={key}
+            className="flex items-center gap-3 p-3 rounded-xl glass-subtle cursor-pointer"
+          >
             <input
               type="checkbox"
               checked={prefs[key]}
               onChange={(e) => setPrefs((p) => ({ ...p, [key]: e.target.checked }))}
-              className="accent-[#6B1D2F]"
+              className="accent-[#8B2452]"
             />
-            <span>{label}</span>
+            <span className="text-[#25212A]">{label}</span>
           </label>
         ))}
 
@@ -99,6 +103,6 @@ export function NotificationPreferencesPage() {
       </form>
 
       <Toast toast={toast} onClose={() => setToast(null)} />
-    </div>
+    </GlassPanel>
   );
 }

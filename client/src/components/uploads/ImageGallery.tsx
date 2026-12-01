@@ -20,7 +20,7 @@ export function ImageGallery({
       {images.map((img) => (
         <div
           key={img.id}
-          className="relative rounded-xl overflow-hidden border border-[#D4AF37]/30 bg-[#FAF6F0]"
+          className="relative rounded-2xl overflow-hidden glass-card glass-card-hover"
         >
           <img src={img.url} alt={img.caption ?? 'Gallery'} className="w-full h-44 object-cover" />
           {onDelete && (
@@ -28,7 +28,7 @@ export function ImageGallery({
               type="button"
               onClick={() => onDelete(img.id)}
               aria-label="Delete image"
-              className="absolute top-2 right-2 p-1.5 rounded-full bg-white/90 text-red-600 shadow hover:bg-white cursor-pointer"
+              className="absolute top-2.5 right-2.5 p-2 rounded-xl bg-white/85 backdrop-blur-md text-red-600 shadow-sm hover:bg-white cursor-pointer transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>

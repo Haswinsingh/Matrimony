@@ -24,10 +24,10 @@ export function Toast({ toast, onClose }: ToastProps) {
   return (
     <div
       role="status"
-      className={`fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium ${
+      className={`fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-2xl backdrop-blur-xl shadow-xl border text-sm font-medium ${
         isSuccess
-          ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-          : 'bg-red-50 border-red-200 text-red-900'
+          ? 'bg-emerald-50/90 border-emerald-200 text-emerald-900'
+          : 'bg-red-50/90 border-red-200 text-red-900'
       }`}
     >
       {isSuccess ? (
@@ -40,7 +40,7 @@ export function Toast({ toast, onClose }: ToastProps) {
         type="button"
         onClick={onClose}
         aria-label="Close notification"
-        className="p-0.5 rounded hover:bg-black/5 cursor-pointer"
+        className="p-1 rounded-lg hover:bg-black/5 cursor-pointer"
       >
         <X className="w-4 h-4" />
       </button>

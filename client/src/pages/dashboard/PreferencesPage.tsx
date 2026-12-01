@@ -90,8 +90,8 @@ export function PreferencesPage() {
   if (error) return <ErrorState onRetry={() => void loadPreferences()} />;
 
   return (
-    <div className="bg-white rounded-2xl border border-[#D4AF37]/30 p-6 sm:p-8 shadow-sm space-y-6">
-      <h1 className="text-2xl font-serif font-bold text-[#6B1D2F]">
+    <div className="glass-panel rounded-[26px] p-6 sm:p-8 space-y-6">
+      <h1 className="text-2xl font-serif font-bold text-[#8B2452]">
         {t('dash.nav.preferences')}
       </h1>
 

@@ -148,9 +148,9 @@ export function HoroscopeDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-2xl border border-[#D4AF37]/30 p-6 sm:p-8 shadow-sm space-y-6">
+      <div className="glass-panel rounded-[26px] p-6 sm:p-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-serif font-bold text-[#6B1D2F]">
+          <h1 className="text-2xl font-serif font-bold text-[#8B2452]">
             {t('dash.nav.horoscope')}
           </h1>
           <Link to="/dashboard/compatibility">
@@ -210,8 +210,8 @@ export function HoroscopeDashboardPage() {
           </div>
 
           {/* Optional Planetary Positions */}
-          <div className="p-4 rounded-xl bg-[#FAF6F0] border border-[#D4AF37]/30 space-y-3">
-            <p className="text-sm font-medium text-[#221F1F]">
+          <div className="p-4 sm:p-5 rounded-2xl glass-subtle space-y-3">
+            <p className="text-sm font-medium text-[#25212A]">
               {t('horoscope.planetaryOptional')}
             </p>
             <div className="flex flex-wrap gap-2 items-end">
@@ -266,12 +266,12 @@ export function HoroscopeDashboardPage() {
             )}
           </div>
 
-          <div className="p-4 rounded-xl bg-[#FAF6F0] border border-[#D4AF37]/30 space-y-2">
-            <label className="block text-sm font-medium text-[#221F1F]">
+          <div className="p-4 sm:p-5 rounded-2xl glass-subtle space-y-2.5">
+            <label className="block text-sm font-medium text-[#25212A]">
               {t('horoscope.documentUpload')}
             </label>
             <div className="flex flex-wrap items-center gap-3">
-              <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#6B1D2F] text-[#6B1D2F] text-sm font-medium cursor-pointer hover:bg-[#6B1D2F]/5">
+              <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#8B2452]/35 bg-white/60 text-[#8B2452] text-sm font-semibold cursor-pointer hover:bg-white/90 transition-colors">
                 <FileText className="w-4 h-4" />
                 <span>{uploading ? t('common.loading') : t('horoscope.chooseFile')}</span>
                 <input
@@ -282,7 +282,7 @@ export function HoroscopeDashboardPage() {
                 />
               </label>
               {docUrl && (
-                <span className="text-xs text-emerald-700 font-medium">
+                <span className="text-xs text-emerald-700 font-semibold">
                   {t('horoscope.documentAttached')}
                 </span>
               )}

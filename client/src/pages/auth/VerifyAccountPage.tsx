@@ -1,9 +1,10 @@
 import { AxiosError } from 'axios';
-import { CheckCircle2 } from 'lucide-react';
-import { useState } from 'react';
+import { CheckCircle2, MailCheck, Smartphone } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
+import { GlassBadge, GlassPanel } from '../../components/ui/Glass';
 import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../services/api';
 
@@ -15,6 +16,13 @@ export function VerifyAccountPage() {
   const [mobileOtp, setMobileOtp] = useState('');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setTimeout(() => setCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
 
   const handleVerify = async (type: 'email' | 'mobile') => {
     setErrorMessage(null);
@@ -37,6 +45,7 @@ export function VerifyAccountPage() {
     try {
       const res = await api.post('/auth/resend-otp', { purpose });
       setStatusMessage(res.data.message);
+      setCooldown(30);
     } catch (err) {
       const axiosErr = err as AxiosError<{ message?: string }>;
       setErrorMessage(axiosErr.response?.data?.message ?? t('common.errorDescription'));
@@ -45,37 +54,40 @@ export function VerifyAccountPage() {
 
   return (
     <div className="max-w-lg mx-auto my-12 px-4">
-      <div className="bg-white rounded-2xl shadow-sm border border-[#D4AF37]/30 p-6 sm:p-8 space-y-6">
+      <GlassPanel className="p-6 sm:p-8 space-y-6">
         <div>
-          <h1 className="text-2xl font-serif font-bold text-[#6B1D2F]">
+          <h1 className="text-2xl font-serif font-bold text-[#8B2452]">
             {t('auth.verifyTitle')}
           </h1>
-          <p className="text-sm text-[#221F1F]/70 mt-1">{t('auth.verifySubtitle')}</p>
+          <p className="text-sm text-[#77717D] mt-1">{t('auth.verifySubtitle')}</p>
         </div>
 
         {statusMessage && (
-          <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-800">
+          <div className="p-3.5 rounded-xl bg-emerald-50/90 border border-emerald-200 text-sm text-emerald-800">
             {statusMessage}
           </div>
         )}
         {errorMessage && (
           <div
             role="alert"
-            className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700"
+            className="p-3.5 rounded-xl bg-red-50/90 border border-red-200 text-sm text-red-700"
           >
             {errorMessage}
           </div>
         )}
 
-        <div className="p-4 rounded-xl bg-[#FAF6F0] border border-[#D4AF37]/30 space-y-3">
+        <div className="p-4 sm:p-5 rounded-2xl glass-subtle space-y-3">
           <div className="flex items-center justify-between">
-            <span className="font-medium text-sm">{t('auth.verifyEmail')}</span>
+            <span className="inline-flex items-center gap-2 font-semibold text-sm text-[#25212A]">
+              <MailCheck className="w-4 h-4 text-[#8B2452]" />
+              {t('auth.verifyEmail')}
+            </span>
             {user?.isEmailVerified ? (
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                <CheckCircle2 className="w-4 h-4" /> {t('auth.verified')}
-              </span>
+              <GlassBadge tone="success">
+                <CheckCircle2 className="w-3.5 h-3.5" /> {t('auth.verified')}
+              </GlassBadge>
             ) : (
-              <span className="text-xs text-amber-700 font-medium">{t('auth.pending')}</span>
+              <GlassBadge tone="warning">{t('auth.pending')}</GlassBadge>
             )}
           </div>
           {!user?.isEmailVerified && (
@@ -86,7 +98,7 @@ export function VerifyAccountPage() {
                 value={emailOtp}
                 onChange={(e) => setEmailOtp(e.target.value)}
                 placeholder={t('auth.otpPlaceholder')}
-                className="flex-1 min-w-[120px] px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm"
+                className="flex-1 min-w-[120px] px-3.5 py-2 rounded-[12px] glass-input text-sm"
               />
               <Button size="sm" onClick={() => void handleVerify('email')}>
                 {t('auth.verifyButton')}
@@ -94,23 +106,27 @@ export function VerifyAccountPage() {
               <Button
                 variant="outline"
                 size="sm"
+                disabled={cooldown > 0}
                 onClick={() => void handleResend('EMAIL_VERIFY')}
               >
-                {t('auth.resendCode')}
+                {cooldown > 0 ? `${t('auth.resendCode')} (${cooldown}s)` : t('auth.resendCode')}
               </Button>
             </div>
           )}
         </div>
 
-        <div className="p-4 rounded-xl bg-[#FAF6F0] border border-[#D4AF37]/30 space-y-3">
+        <div className="p-4 sm:p-5 rounded-2xl glass-subtle space-y-3">
           <div className="flex items-center justify-between">
-            <span className="font-medium text-sm">{t('auth.verifyMobile')}</span>
+            <span className="inline-flex items-center gap-2 font-semibold text-sm text-[#25212A]">
+              <Smartphone className="w-4 h-4 text-[#8B2452]" />
+              {t('auth.verifyMobile')}
+            </span>
             {user?.isMobileVerified ? (
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                <CheckCircle2 className="w-4 h-4" /> {t('auth.verified')}
-              </span>
+              <GlassBadge tone="success">
+                <CheckCircle2 className="w-3.5 h-3.5" /> {t('auth.verified')}
+              </GlassBadge>
             ) : (
-              <span className="text-xs text-amber-700 font-medium">{t('auth.pending')}</span>
+              <GlassBadge tone="warning">{t('auth.pending')}</GlassBadge>
             )}
           </div>
           {!user?.isMobileVerified && (
@@ -121,7 +137,7 @@ export function VerifyAccountPage() {
                 value={mobileOtp}
                 onChange={(e) => setMobileOtp(e.target.value)}
                 placeholder={t('auth.otpPlaceholder')}
-                className="flex-1 min-w-[120px] px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm"
+                className="flex-1 min-w-[120px] px-3.5 py-2 rounded-[12px] glass-input text-sm"
               />
               <Button size="sm" onClick={() => void handleVerify('mobile')}>
                 {t('auth.verifyButton')}
@@ -129,9 +145,10 @@ export function VerifyAccountPage() {
               <Button
                 variant="outline"
                 size="sm"
+                disabled={cooldown > 0}
                 onClick={() => void handleResend('MOBILE_VERIFY')}
               >
-                {t('auth.resendCode')}
+                {cooldown > 0 ? `${t('auth.resendCode')} (${cooldown}s)` : t('auth.resendCode')}
               </Button>
             </div>
           )}
@@ -144,7 +161,7 @@ export function VerifyAccountPage() {
         >
           {t('auth.continueDashboard')}
         </Button>
-      </div>
+      </GlassPanel>
     </div>
   );
 }

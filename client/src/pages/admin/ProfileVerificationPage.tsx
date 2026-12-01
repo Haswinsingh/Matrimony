@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { GlassCard } from '../../components/ui/Glass';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { api } from '../../services/api';
 
@@ -45,10 +46,10 @@ export function ProfileVerificationPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-serif font-bold text-[#6B1D2F]">
+        <h1 className="text-2xl font-serif font-bold text-[#8B2452]">
           {t('admin.nav.verification')}
         </h1>
-        <p className="text-xs text-stone-500 mt-1">{t('admin.verificationDisclaimer')}</p>
+        <p className="text-xs text-[#77717D] mt-1">{t('admin.verificationDisclaimer')}</p>
       </div>
 
       {items.length === 0 ? (
@@ -56,14 +57,15 @@ export function ProfileVerificationPage() {
       ) : (
         <div className="grid sm:grid-cols-2 gap-4">
           {items.map((m) => (
-            <div
+            <GlassCard
               key={m.userId}
-              className="bg-white rounded-2xl border border-[#D4AF37]/30 p-5 flex items-center justify-between gap-3 shadow-sm"
+              hover
+              className="p-5 flex items-center justify-between gap-3"
             >
               <div>
-                <p className="text-xs font-semibold text-[#6B1D2F]">{m.matrimonyId}</p>
-                <p className="font-serif font-bold">{m.fullName}</p>
-                <p className="text-xs text-stone-500">{m.approvalStatus}</p>
+                <p className="text-xs font-semibold text-[#8B2452]">{m.matrimonyId}</p>
+                <p className="font-serif font-bold text-lg text-[#25212A]">{m.fullName}</p>
+                <p className="text-xs text-[#77717D]">{m.approvalStatus}</p>
               </div>
               <Link to={`/admin/members/${m.userId}`}>
                 <Button variant="outline" size="sm">
@@ -71,7 +73,7 @@ export function ProfileVerificationPage() {
                   <span>{t('admin.inspect')}</span>
                 </Button>
               </Link>
-            </div>
+            </GlassCard>
           ))}
         </div>
       )}

@@ -8,8 +8,10 @@ export function ProtectedRoute({ allowedRoles }: { allowedRoles?: UserRole[] }) 
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FAF6F0]">
-        <div className="animate-pulse text-[#6B1D2F] font-medium">Loading...</div>
+      <div className="min-h-screen flex items-center justify-center tm-ambient-canvas px-4">
+        <div className="glass-panel rounded-2xl px-6 py-4 animate-pulse text-[#8B2452] font-semibold">
+          Loading...
+        </div>
       </div>
     );
   }
@@ -30,8 +32,10 @@ export function GuestRoute() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FAF6F0]">
-        <div className="animate-pulse text-[#6B1D2F] font-medium">Loading...</div>
+      <div className="min-h-screen flex items-center justify-center tm-ambient-canvas px-4">
+        <div className="glass-panel rounded-2xl px-6 py-4 animate-pulse text-[#8B2452] font-semibold">
+          Loading...
+        </div>
       </div>
     );
   }

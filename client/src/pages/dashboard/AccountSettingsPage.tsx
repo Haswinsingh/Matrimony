@@ -72,8 +72,8 @@ export function AccountSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-2xl border border-[#D4AF37]/30 p-6 sm:p-8 shadow-sm space-y-5">
-        <h1 className="text-2xl font-serif font-bold text-[#6B1D2F]">
+      <div className="glass-panel rounded-[26px] p-6 sm:p-8 space-y-5">
+        <h1 className="text-2xl font-serif font-bold text-[#8B2452]">
           {t('dash.settings.changePassword')}
         </h1>
         <form onSubmit={onChangePassword} className="space-y-4 max-w-md">
@@ -95,11 +95,11 @@ export function AccountSettingsPage() {
         </form>
       </div>
 
-      <div className="bg-white rounded-2xl border border-[#D4AF37]/30 p-6 sm:p-8 shadow-sm space-y-4">
-        <h2 className="text-lg font-serif font-bold text-[#6B1D2F]">
+      <div className="glass-panel rounded-[26px] p-6 sm:p-8 space-y-4">
+        <h2 className="text-lg font-serif font-bold text-[#8B2452]">
           {t('dash.settings.sessionsTitle')}
         </h2>
-        <p className="text-sm text-[#221F1F]/75">
+        <p className="text-sm text-[#77717D]">
           {t('dash.settings.activeSessions', { count: activeSessionCount })}
         </p>
         <div className="flex flex-wrap gap-3">
@@ -112,22 +112,22 @@ export function AccountSettingsPage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-red-200 p-6 sm:p-8 shadow-sm space-y-4">
+      <div className="glass-panel rounded-[26px] border-red-200/80 p-6 sm:p-8 space-y-4">
         <h2 className="text-lg font-serif font-bold text-red-700">
           {t('dash.settings.deactivateTitle')}
         </h2>
-        <p className="text-sm text-[#221F1F]/75">{t('dash.settings.deactivateDesc')}</p>
+        <p className="text-sm text-[#77717D]">{t('dash.settings.deactivateDesc')}</p>
         <input
           type="text"
           value={deactivateReason}
           onChange={(e) => setDeactivateReason(e.target.value)}
           placeholder={t('dash.settings.deactivatePlaceholder')}
-          className="w-full max-w-md px-3.5 py-2 rounded-lg border border-stone-300 text-sm"
+          className="w-full max-w-md px-3.5 py-2.5 rounded-[13px] glass-input text-sm focus:outline-none"
         />
         <div>
           <Button
             variant="outline"
-            className="border-red-600 text-red-700 hover:bg-red-50"
+            className="!border-red-500/50 !text-red-700 hover:!bg-red-50/80"
             onClick={() => setConfirmDeactivate(true)}
           >
             {t('dash.settings.deactivateButton')}

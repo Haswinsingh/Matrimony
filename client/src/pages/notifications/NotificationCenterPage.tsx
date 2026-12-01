@@ -2,11 +2,12 @@ import { Check, CheckCheck, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import type { NotificationItem } from '../../components/notifications/NotificationDropdown';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { GlassPanel } from '../../components/ui/Glass';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
-import type { NotificationItem } from '../../components/notifications/NotificationDropdown';
 import { api } from '../../services/api';
 
 export function NotificationCenterPage() {
@@ -57,7 +58,7 @@ export function NotificationCenterPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-serif font-bold text-[#6B1D2F]">
+        <h1 className="text-2xl font-serif font-bold text-[#8B2452]">
           {t('dash.nav.notifications')}
         </h1>
         <div className="flex flex-wrap gap-2">
@@ -86,18 +87,18 @@ export function NotificationCenterPage() {
           description={t('dash.emptySections.notificationsDesc')}
         />
       ) : (
-        <div className="bg-white rounded-2xl border border-[#D4AF37]/30 divide-y divide-stone-100 shadow-sm">
+        <GlassPanel className="divide-y divide-white/60 overflow-hidden">
           {items.map((n) => (
             <div
               key={n.id}
-              className={`p-4 flex items-start justify-between gap-4 ${
-                n.isRead ? 'bg-white' : 'bg-[#FAF6F0]'
+              className={`p-4 sm:p-5 flex items-start justify-between gap-4 transition-colors ${
+                n.isRead ? 'bg-transparent' : 'bg-[#8B2452]/5'
               }`}
             >
               <div className="space-y-1 text-sm">
-                <p className="font-semibold text-[#6B1D2F]">{n.title}</p>
-                <p className="text-[#221F1F]/80">{n.message}</p>
-                <p className="text-xs text-stone-400">
+                <p className="font-semibold text-[#8B2452]">{n.title}</p>
+                <p className="text-[#25212A]/85">{n.message}</p>
+                <p className="text-xs text-[#77717D]">
                   {new Date(n.createdAt).toLocaleString()}
                 </p>
               </div>
@@ -107,7 +108,7 @@ export function NotificationCenterPage() {
                     type="button"
                     onClick={() => void handleMarkRead(n.id)}
                     aria-label={t('notif.markRead')}
-                    className="p-2 rounded-lg hover:bg-[#6B1D2F]/10 text-[#6B1D2F] cursor-pointer"
+                    className="p-2 rounded-xl hover:bg-[#8B2452]/10 text-[#8B2452] cursor-pointer"
                   >
                     <Check className="w-4 h-4" />
                   </button>
@@ -116,14 +117,14 @@ export function NotificationCenterPage() {
                   type="button"
                   onClick={() => void handleDelete(n.id)}
                   aria-label="Delete notification"
-                  className="p-2 rounded-lg hover:bg-red-50 text-red-600 cursor-pointer"
+                  className="p-2 rounded-xl hover:bg-red-50 text-red-600 cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
             </div>
           ))}
-        </div>
+        </GlassPanel>
       )}
     </div>
   );

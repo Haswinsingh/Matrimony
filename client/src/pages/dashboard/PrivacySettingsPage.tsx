@@ -70,13 +70,13 @@ export function PrivacySettingsPage() {
   if (error) return <ErrorState onRetry={() => void loadSettings()} />;
 
   return (
-    <div className="bg-white rounded-2xl border border-[#D4AF37]/30 p-6 sm:p-8 shadow-sm space-y-6">
-      <h1 className="text-2xl font-serif font-bold text-[#6B1D2F]">
+    <div className="glass-panel rounded-[26px] p-6 sm:p-8 space-y-6">
+      <h1 className="text-2xl font-serif font-bold text-[#8B2452]">
         {t('dash.nav.privacy')}
       </h1>
 
-      <div className="p-4 rounded-xl bg-[#FAF6F0] border border-[#D4AF37]/40 flex items-start gap-3 text-sm text-[#221F1F]/80">
-        <ShieldCheck className="w-5 h-5 text-[#6B1D2F] shrink-0 mt-0.5" />
+      <div className="p-4 rounded-2xl glass-subtle flex items-start gap-3 text-sm text-[#25212A]/85">
+        <ShieldCheck className="w-5 h-5 text-[#8B2452] shrink-0 mt-0.5" />
         <p>{t('common.privacyNote')}</p>
       </div>
 
@@ -112,7 +112,7 @@ export function PrivacySettingsPage() {
               type="checkbox"
               checked={showPhotosToAll}
               onChange={(e) => setShowPhotosToAll(e.target.checked)}
-              className="accent-[#6B1D2F]"
+              className="accent-[#8B2452]"
             />
             <span>{t('dash.privacy.showPhotos')}</span>
           </label>
@@ -122,7 +122,7 @@ export function PrivacySettingsPage() {
               type="checkbox"
               checked={showHoroscopeToAll}
               onChange={(e) => setShowHoroscopeToAll(e.target.checked)}
-              className="accent-[#6B1D2F]"
+              className="accent-[#8B2452]"
             />
             <span>{t('dash.privacy.showHoroscope')}</span>
           </label>
@@ -132,7 +132,7 @@ export function PrivacySettingsPage() {
               type="checkbox"
               checked={discoverableInSearch}
               onChange={(e) => setDiscoverableInSearch(e.target.checked)}
-              className="accent-[#6B1D2F]"
+              className="accent-[#8B2452]"
             />
             <span>{t('dash.privacy.discoverable')}</span>
           </label>

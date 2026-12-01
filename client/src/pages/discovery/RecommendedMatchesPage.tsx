@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { GlassCard, GlassPanel } from '../../components/ui/Glass';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { api } from '../../services/api';
 import type { MemberSummaryItem } from './SearchResultsPage';
@@ -47,12 +48,12 @@ export function RecommendedMatchesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-2xl border border-[#D4AF37]/30 p-6 shadow-sm">
-        <h1 className="text-2xl font-serif font-bold text-[#6B1D2F]">
+      <GlassPanel className="p-6">
+        <h1 className="text-2xl font-serif font-bold text-[#8B2452]">
           {t('discovery.matchesTitle')}
         </h1>
-        <p className="text-sm text-[#221F1F]/70 mt-1">{t('discovery.matchesSubtitle')}</p>
-      </div>
+        <p className="text-sm text-[#77717D] mt-1">{t('discovery.matchesSubtitle')}</p>
+      </GlassPanel>
 
       {items.length === 0 ? (
         <EmptyState
@@ -62,35 +63,32 @@ export function RecommendedMatchesPage() {
       ) : (
         <div className="grid md:grid-cols-2 gap-5">
           {items.map(({ profile, match }) => (
-            <article
-              key={profile.id}
-              className="bg-white rounded-2xl border border-[#D4AF37]/30 p-5 shadow-sm space-y-4"
-            >
+            <GlassCard key={profile.id} hover className="p-6 space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <span className="text-xs font-semibold text-[#6B1D2F]">
+                  <span className="text-xs font-semibold text-[#8B2452]">
                     {profile.matrimonyId}
                   </span>
-                  <h2 className="text-lg font-serif font-bold text-[#221F1F]">
+                  <h2 className="text-xl font-serif font-bold text-[#25212A]">
                     {profile.fullName} • {profile.age} {t('common.yrs')}
                   </h2>
-                  <p className="text-xs text-[#221F1F]/70">
+                  <p className="text-xs text-[#77717D] mt-0.5">
                     {profile.education} • {profile.occupation} • {profile.currentLocation?.city}
                   </p>
                 </div>
 
-                <div className="px-3 py-1.5 rounded-xl bg-[#6B1D2F] text-white text-center shrink-0">
-                  <div className="flex items-center gap-1 text-sm font-bold text-[#D4AF37]">
+                <div className="px-3.5 py-2 rounded-2xl glass-brand text-white text-center shrink-0">
+                  <div className="flex items-center justify-center gap-1 text-sm font-bold text-[#F4D078]">
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>{match.matchPercentage}%</span>
                   </div>
-                  <span className="text-[10px] uppercase tracking-wider">
+                  <span className="text-[10px] uppercase tracking-wider text-white/85">
                     {t('discovery.matchScore')}
                   </span>
                 </div>
               </div>
 
-              <div className="text-xs space-y-1.5">
+              <div className="text-xs space-y-2 p-3.5 rounded-2xl glass-subtle">
                 {match.matchedCriteria.length > 0 && (
                   <p className="text-emerald-800">
                     <span className="font-semibold">{t('discovery.matchedFactors')}:</span>{' '}
@@ -110,7 +108,7 @@ export function RecommendedMatchesPage() {
                   {t('discovery.viewProfile')}
                 </Button>
               </Link>
-            </article>
+            </GlassCard>
           ))}
         </div>
       )}

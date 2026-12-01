@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { GlassPanel } from '../../components/ui/Glass';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../services/api';
@@ -113,7 +114,7 @@ export function CheckoutPage() {
         modal: {
           ondismiss: () => setProcessing(false),
         },
-        theme: { color: '#6B1D2F' },
+        theme: { color: '#8B2452' },
       });
       rzp.open();
     } catch (err) {
@@ -140,28 +141,33 @@ export function CheckoutPage() {
 
   return (
     <div className="max-w-lg mx-auto my-12 px-4">
-      <div className="bg-white rounded-2xl border border-[#D4AF37]/40 p-6 sm:p-8 shadow-sm space-y-6">
-        <div className="flex items-center gap-2 text-[#6B1D2F]">
-          <ShieldCheck className="w-6 h-6 text-[#D4AF37]" />
+      <GlassPanel className="p-6 sm:p-8 space-y-6">
+        <div className="flex items-center gap-3 text-[#8B2452]">
+          <div className="w-10 h-10 rounded-xl bg-[#8B2452]/10 flex items-center justify-center">
+            <ShieldCheck className="w-5 h-5 text-[#D9A441]" />
+          </div>
           <h1 className="text-2xl font-serif font-bold">{t('payments.checkoutTitle')}</h1>
         </div>
 
         {error && (
-          <div role="alert" className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
+          <div
+            role="alert"
+            className="p-3.5 rounded-xl bg-red-50/90 border border-red-200 text-sm text-red-700"
+          >
             {error}
           </div>
         )}
 
         {plan && (
-          <div className="p-5 rounded-xl bg-[#FAF6F0] border border-[#D4AF37]/30 space-y-2">
-            <p className="text-xs font-semibold uppercase text-[#6B1D2F]">{plan.tier}</p>
+          <div className="p-5 rounded-2xl glass-subtle space-y-2">
+            <p className="text-xs font-semibold uppercase text-[#8B2452]">{plan.tier}</p>
             <div className="flex items-baseline justify-between">
-              <h2 className="text-xl font-serif font-bold">{plan.name}</h2>
-              <span className="text-2xl font-bold text-[#6B1D2F]">₹{plan.priceInr}</span>
+              <h2 className="text-xl font-serif font-bold text-[#25212A]">{plan.name}</h2>
+              <span className="text-2xl font-bold text-[#8B2452]">₹{plan.priceInr}</span>
             </div>
-            <p className="text-xs text-stone-600">{plan.description}</p>
+            <p className="text-xs text-[#77717D]">{plan.description}</p>
             {plan.durationDays > 0 && (
-              <p className="text-xs font-medium text-[#221F1F]">
+              <p className="text-xs font-semibold text-[#25212A]">
                 {t('payments.validityDays', { days: plan.durationDays })}
               </p>
             )}
@@ -177,7 +183,7 @@ export function CheckoutPage() {
           <CreditCard className="w-4 h-4" />
           <span>{t('payments.payWithRazorpay')}</span>
         </Button>
-      </div>
+      </GlassPanel>
     </div>
   );
 }

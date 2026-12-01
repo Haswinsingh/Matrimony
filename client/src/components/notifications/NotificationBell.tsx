@@ -50,11 +50,11 @@ export function NotificationBell() {
         type="button"
         onClick={() => void toggleOpen()}
         aria-label="Notifications"
-        className="relative p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+        className="relative p-2 rounded-xl glass-subtle text-[#8B2452] hover:bg-white/85 transition-colors cursor-pointer"
       >
-        <Bell className="w-4 h-4 text-[#D4AF37]" />
+        <Bell className="w-4 h-4" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 px-1.5 py-0.2 rounded-full bg-[#D4AF37] text-[#221F1F] text-[10px] font-bold">
+          <span className="absolute -top-1 -right-1 px-1.5 py-0.2 rounded-full bg-[#8B2452] text-white text-[10px] font-bold shadow-xs">
             {unreadCount}
           </span>
         )}

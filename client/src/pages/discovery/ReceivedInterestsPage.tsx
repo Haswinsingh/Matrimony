@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { GlassBadge, GlassCard } from '../../components/ui/Glass';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { Toast, type ToastMessage } from '../../components/ui/Toast';
 import { api } from '../../services/api';
@@ -62,7 +63,7 @@ export function ReceivedInterestsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-serif font-bold text-[#6B1D2F]">
+        <h1 className="text-2xl font-serif font-bold text-[#8B2452]">
           {t('discovery.receivedInterests')}
         </h1>
         <Link to="/dashboard/interests">
@@ -80,15 +81,21 @@ export function ReceivedInterestsPage() {
       ) : (
         <div className="space-y-3">
           {items.map((item) => (
-            <div
+            <GlassCard
               key={item.id}
-              className="bg-white rounded-2xl border border-[#D4AF37]/30 p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm"
+              hover
+              className="p-5 flex flex-wrap items-center justify-between gap-4"
             >
-              <div>
-                <p className="text-xs font-semibold text-[#6B1D2F]">
-                  {item.profile?.matrimonyId ?? item.otherUserId} • {item.status}
-                </p>
-                <p className="font-serif font-bold text-base">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-[#8B2452]">
+                    {item.profile?.matrimonyId ?? item.otherUserId}
+                  </span>
+                  <GlassBadge tone={item.status === 'ACCEPTED' ? 'success' : 'brand'}>
+                    {item.status}
+                  </GlassBadge>
+                </div>
+                <p className="font-serif font-bold text-lg text-[#25212A]">
                   {item.profile?.fullName ?? 'Member'}
                 </p>
               </div>
@@ -119,7 +126,7 @@ export function ReceivedInterestsPage() {
                   </>
                 )}
               </div>
-            </div>
+            </GlassCard>
           ))}
         </div>
       )}

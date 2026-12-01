@@ -1,7 +1,6 @@
 import { motion } from 'framer-motion';
 import {
   CheckCircle2,
-  ChevronDown,
   HeartHandshake,
   Lock,
   Quote,
@@ -9,10 +8,10 @@ import {
   Smartphone,
   Sparkles,
 } from 'lucide-react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
+import { GlassAccordion, GlassCard } from '../components/ui/Glass';
 import { ProfileCard, type ProfileCardData } from '../components/ui/ProfileCard';
 import { SearchBar } from '../components/ui/SearchBar';
 import { SectionHeading } from '../components/ui/SectionHeading';
@@ -97,7 +96,6 @@ const ILLUSTRATIVE_FEATURED_PROFILES: ProfileCardData[] = [
 
 export function HomePage() {
   const { t } = useTranslation();
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const steps = [
     { num: '01', title: t('home.step1Title'), desc: t('home.step1Desc') },
@@ -121,66 +119,77 @@ export function HomePage() {
   ];
 
   return (
-    <div className="space-y-20 pb-8">
+    <div className="space-y-20 pb-8 pt-4">
       {/* Hero Section */}
-      <section className="relative bg-gradient-to-br from-[#6B1D2F] via-[#591626] to-[#3B0C17] text-white overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="max-w-3xl space-y-6"
-          >
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-[#D4AF37]/40 text-xs font-semibold text-[#D4AF37]">
-              <ShieldCheck className="w-4 h-4" />
-              {t('hero.badge')}
-            </span>
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative glass-brand rounded-[32px] text-white overflow-hidden px-6 sm:px-12 py-14 sm:py-24">
+          <div
+            aria-hidden="true"
+            className="absolute -top-24 -right-16 w-80 h-80 rounded-full bg-[#D9A441]/25 blur-3xl pointer-events-none"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute -bottom-24 left-1/3 w-80 h-80 rounded-full bg-[#C46A8B]/30 blur-3xl pointer-events-none"
+          />
 
-            <h1 className="text-3xl sm:text-5xl font-serif font-bold leading-tight">
-              {t('hero.title')}
-            </h1>
+          <div className="grid lg:grid-cols-12 gap-10 items-center relative z-10">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45 }}
+              className="lg:col-span-8 space-y-6"
+            >
+              <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/12 backdrop-blur-md border border-white/25 text-xs font-semibold text-[#F4D078]">
+                <ShieldCheck className="w-4 h-4" />
+                {t('hero.badge')}
+              </span>
 
-            <p className="text-base sm:text-lg text-white/85 leading-relaxed">
-              {t('hero.subtitle')}
-            </p>
+              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-serif font-bold leading-[1.1] tracking-tight">
+                {t('hero.title')}
+              </h1>
 
-            <div className="flex flex-wrap gap-3 pt-2">
-              <Link to="/register">
-                <Button variant="secondary" size="lg">
-                  {t('hero.ctaPrimary')}
-                </Button>
-              </Link>
-              <Link to="/how-it-works">
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="border-white/40 text-white hover:bg-white/10"
+              <p className="text-base sm:text-lg text-white/85 leading-relaxed max-w-2xl">
+                {t('hero.subtitle')}
+              </p>
+
+              <div className="flex flex-wrap gap-3 pt-2">
+                <Link to="/register">
+                  <Button variant="secondary" size="lg">
+                    {t('hero.ctaPrimary')}
+                  </Button>
+                </Link>
+                <Link to="/how-it-works">
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    className="!bg-white/10 !border-white/35 !text-white hover:!bg-white/20"
+                  >
+                    {t('hero.ctaSecondary')}
+                  </Button>
+                </Link>
+              </div>
+            </motion.div>
+
+            {/* Glass Trust Highlights */}
+            <div className="lg:col-span-4 space-y-3">
+              {[t('hero.trust1'), t('hero.trust2'), t('hero.trust3')].map((trustItem) => (
+                <div
+                  key={trustItem}
+                  className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center gap-3 text-sm font-medium text-white/95"
                 >
-                  {t('hero.ctaSecondary')}
-                </Button>
-              </Link>
+                  <span className="w-8 h-8 rounded-xl bg-[#D9A441]/25 flex items-center justify-center shrink-0">
+                    <CheckCircle2 className="w-4 h-4 text-[#F4D078]" />
+                  </span>
+                  <span>{trustItem}</span>
+                </div>
+              ))}
             </div>
-
-            <div className="pt-4 flex flex-wrap gap-6 text-xs sm:text-sm text-white/80">
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-[#D4AF37]" />
-                {t('hero.trust1')}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-[#D4AF37]" />
-                {t('hero.trust2')}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-[#D4AF37]" />
-                {t('hero.trust3')}
-              </span>
-            </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
       {/* Search Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-24 relative z-10">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-14 relative z-20">
         <SearchBar />
       </section>
 
@@ -195,7 +204,7 @@ export function HomePage() {
             <ProfileCard key={profile.id} profile={profile} />
           ))}
         </div>
-        <p className="text-center text-xs text-[#221F1F]/60">{t('common.privacyNote')}</p>
+        <p className="text-center text-xs text-[#77717D]">{t('common.privacyNote')}</p>
       </section>
 
       {/* Featured Profiles */}
@@ -212,22 +221,22 @@ export function HomePage() {
       </section>
 
       {/* How It Works */}
-      <section className="bg-white border-y border-[#D4AF37]/25 py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="glass-panel rounded-[30px] p-6 sm:p-12 space-y-10">
           <SectionHeading title={t('home.howTitle')} subtitle={t('home.howSubtitle')} />
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {steps.map((step) => (
               <div
                 key={step.num}
-                className="p-6 rounded-2xl bg-[#FAF6F0] border border-[#D4AF37]/30 space-y-3"
+                className="p-6 rounded-2xl glass-subtle glass-card-hover space-y-3"
               >
-                <span className="inline-block font-serif text-2xl font-bold text-[#D4AF37]">
+                <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-[#8B2452] to-[#C46A8B] font-serif text-lg font-bold text-[#F4D078]">
                   {step.num}
                 </span>
-                <h3 className="text-lg font-serif font-semibold text-[#6B1D2F]">
+                <h3 className="text-lg font-serif font-bold text-[#8B2452]">
                   {step.title}
                 </h3>
-                <p className="text-sm text-[#221F1F]/75 leading-relaxed">{step.desc}</p>
+                <p className="text-sm text-[#77717D] leading-relaxed">{step.desc}</p>
               </div>
             ))}
           </div>
@@ -241,18 +250,15 @@ export function HomePage() {
           {reasons.map((item) => {
             const Icon = item.icon;
             return (
-              <div
-                key={item.title}
-                className="p-6 rounded-2xl bg-white border border-[#D4AF37]/30 shadow-sm space-y-3"
-              >
-                <div className="w-11 h-11 rounded-xl bg-[#6B1D2F]/10 flex items-center justify-center">
-                  <Icon className="w-5 h-5 text-[#6B1D2F]" />
+              <GlassCard key={item.title} hover className="p-6 space-y-3.5">
+                <div className="w-12 h-12 rounded-2xl bg-[#8B2452]/10 border border-[#8B2452]/15 flex items-center justify-center">
+                  <Icon className="w-5 h-5 text-[#8B2452]" />
                 </div>
-                <h3 className="text-base font-serif font-semibold text-[#221F1F]">
+                <h3 className="text-base font-serif font-bold text-[#25212A]">
                   {item.title}
                 </h3>
-                <p className="text-sm text-[#221F1F]/70 leading-relaxed">{item.desc}</p>
-              </div>
+                <p className="text-sm text-[#77717D] leading-relaxed">{item.desc}</p>
+              </GlassCard>
             );
           })}
         </div>
@@ -260,14 +266,18 @@ export function HomePage() {
 
       {/* Membership Benefits */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-gradient-to-r from-[#6B1D2F] to-[#4E1220] rounded-3xl p-8 sm:p-12 text-white flex flex-col lg:flex-row items-center justify-between gap-8">
-          <div className="space-y-3 max-w-xl">
+        <div className="glass-brand rounded-[30px] p-8 sm:p-12 text-white flex flex-col lg:flex-row items-center justify-between gap-8 relative overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="absolute -right-12 -bottom-12 w-64 h-64 rounded-full bg-[#D9A441]/20 blur-3xl pointer-events-none"
+          />
+          <div className="space-y-3 max-w-xl relative z-10">
             <h2 className="text-2xl sm:text-3xl font-serif font-bold">
               {t('home.benefitsTitle')}
             </h2>
             <p className="text-sm sm:text-base text-white/85">{t('home.benefitsSubtitle')}</p>
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3 relative z-10">
             <Link to="/plans">
               <Button variant="secondary" size="lg">
                 {t('common.viewPlans')}
@@ -277,7 +287,7 @@ export function HomePage() {
               <Button
                 variant="outline"
                 size="lg"
-                className="border-white/40 text-white hover:bg-white/10"
+                className="!bg-white/10 !border-white/40 !text-white hover:!bg-white/20"
               >
                 {t('common.getStarted')}
               </Button>
@@ -305,23 +315,20 @@ export function HomePage() {
               quote: t('home.story2Quote'),
             },
           ].map((story) => (
-            <div
-              key={story.couple}
-              className="bg-white rounded-2xl border border-[#D4AF37]/30 p-6 sm:p-8 space-y-4 shadow-sm"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#6B1D2F]/10 flex items-center justify-center">
-                  <HeartHandshake className="w-5 h-5 text-[#6B1D2F]" />
+            <GlassCard key={story.couple} hover className="p-6 sm:p-8 space-y-4">
+              <div className="flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-2xl bg-[#8B2452]/10 flex items-center justify-center">
+                  <HeartHandshake className="w-5 h-5 text-[#8B2452]" />
                 </div>
                 <div>
-                  <h3 className="font-serif font-bold text-[#6B1D2F]">{story.couple}</h3>
-                  <p className="text-xs text-[#221F1F]/65">{story.location}</p>
+                  <h3 className="font-serif text-lg font-bold text-[#8B2452]">{story.couple}</h3>
+                  <p className="text-xs text-[#77717D]">{story.location}</p>
                 </div>
               </div>
-              <p className="text-sm text-[#221F1F]/80 italic leading-relaxed">
+              <p className="text-sm text-[#25212A]/80 italic leading-relaxed">
                 “{story.quote}”
               </p>
-            </div>
+            </GlassCard>
           ))}
         </div>
       </section>
@@ -338,14 +345,11 @@ export function HomePage() {
             { quote: t('home.testimonial2'), author: t('home.testimonial2Author') },
             { quote: t('home.testimonial3'), author: t('home.testimonial3Author') },
           ].map((item) => (
-            <div
-              key={item.author}
-              className="bg-white rounded-2xl border border-[#D4AF37]/30 p-6 space-y-4 shadow-sm"
-            >
-              <Quote className="w-6 h-6 text-[#D4AF37]" />
-              <p className="text-sm text-[#221F1F]/80 leading-relaxed">{item.quote}</p>
-              <p className="text-xs font-semibold text-[#6B1D2F]">{item.author}</p>
-            </div>
+            <GlassCard key={item.author} hover className="p-6 space-y-4">
+              <Quote className="w-6 h-6 text-[#D9A441]" />
+              <p className="text-sm text-[#25212A]/80 leading-relaxed">{item.quote}</p>
+              <p className="text-xs font-semibold text-[#8B2452]">{item.author}</p>
+            </GlassCard>
           ))}
         </div>
       </section>
@@ -353,36 +357,7 @@ export function HomePage() {
       {/* FAQ Accordion */}
       <section className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         <SectionHeading title={t('home.faqTitle')} subtitle={t('home.faqSubtitle')} />
-        <div className="space-y-3">
-          {faqs.map((item, idx) => {
-            const isOpen = openFaq === idx;
-            return (
-              <div
-                key={item.q}
-                className="bg-white rounded-xl border border-[#D4AF37]/30 overflow-hidden"
-              >
-                <button
-                  type="button"
-                  onClick={() => setOpenFaq(isOpen ? null : idx)}
-                  aria-expanded={isOpen}
-                  className="w-full px-5 py-4 flex items-center justify-between text-left font-medium text-sm sm:text-base text-[#221F1F] cursor-pointer"
-                >
-                  <span>{item.q}</span>
-                  <ChevronDown
-                    className={`w-4 h-4 text-[#6B1D2F] transition-transform ${
-                      isOpen ? 'rotate-180' : ''
-                    }`}
-                  />
-                </button>
-                {isOpen && (
-                  <div className="px-5 pb-4 text-sm text-[#221F1F]/75 leading-relaxed">
-                    {item.a}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        <GlassAccordion items={faqs} />
       </section>
     </div>
   );

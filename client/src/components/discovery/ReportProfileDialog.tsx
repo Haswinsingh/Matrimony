@@ -1,9 +1,9 @@
 import { AxiosError } from 'axios';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { api } from '../../services/api';
 import { Button } from '../ui/Button';
 import { Select } from '../ui/Select';
-import { api } from '../../services/api';
 
 interface ReportProfileDialogProps {
   isOpen: boolean;
@@ -50,14 +50,14 @@ export function ReportProfileDialog({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#25212A]/45 backdrop-blur-sm px-4"
     >
-      <div className="bg-white rounded-2xl border border-[#D4AF37]/40 max-w-md w-full p-6 shadow-xl space-y-4">
-        <h3 className="text-lg font-serif font-bold text-[#6B1D2F]">
+      <div className="glass-panel rounded-[26px] max-w-md w-full p-6 sm:p-7 space-y-4">
+        <h3 className="text-xl font-serif font-bold text-[#8B2452]">
           {t('discovery.reportTitle')}
         </h3>
         {error && (
-          <p role="alert" className="text-xs text-red-600">
+          <p role="alert" className="text-xs text-red-600 font-medium">
             {error}
           </p>
         )}
@@ -68,21 +68,27 @@ export function ReportProfileDialog({
             onChange={(e) => setReason(e.target.value)}
             options={[
               { value: 'FAKE_PROFILE', label: t('discovery.reasons.FAKE_PROFILE') },
-              { value: 'INAPPROPRIATE_CONTENT', label: t('discovery.reasons.INAPPROPRIATE_CONTENT') },
+              {
+                value: 'INAPPROPRIATE_CONTENT',
+                label: t('discovery.reasons.INAPPROPRIATE_CONTENT'),
+              },
               { value: 'HARASSMENT', label: t('discovery.reasons.HARASSMENT') },
-              { value: 'SCAM_OR_SOLICITATION', label: t('discovery.reasons.SCAM_OR_SOLICITATION') },
+              {
+                value: 'SCAM_OR_SOLICITATION',
+                label: t('discovery.reasons.SCAM_OR_SOLICITATION'),
+              },
               { value: 'OTHER', label: t('discovery.reasons.OTHER') },
             ]}
           />
-          <div className="space-y-1">
-            <label className="block text-sm font-medium text-[#221F1F]">
+          <div className="space-y-1.5">
+            <label className="block text-sm font-medium text-[#25212A]">
               {t('discovery.reportDetails')}
             </label>
             <textarea
               rows={3}
               value={details}
               onChange={(e) => setDetails(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-lg border border-stone-300 text-sm"
+              className="w-full px-3.5 py-2.5 rounded-[13px] glass-input text-sm focus:outline-none"
             />
           </div>
           <div className="flex justify-end gap-2">

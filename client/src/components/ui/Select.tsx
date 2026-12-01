@@ -19,16 +19,16 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   const selectId = id ?? generatedId;
 
   return (
-    <div className="space-y-1">
-      <label htmlFor={selectId} className="block text-sm font-medium text-[#221F1F]">
+    <div className="space-y-1.5">
+      <label htmlFor={selectId} className="block text-sm font-medium text-[#25212A]">
         {label}
       </label>
       <select
         id={selectId}
         ref={ref}
         aria-invalid={Boolean(error)}
-        className={`w-full px-3.5 py-2.5 rounded-lg border bg-white text-sm text-[#221F1F] transition-colors focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/60 focus:border-[#6B1D2F] ${
-          error ? 'border-red-500' : 'border-stone-300'
+        className={`w-full px-3.5 py-2.5 rounded-[13px] glass-input text-sm text-[#25212A] focus:outline-none ${
+          error ? 'border-red-500/80 ring-1 ring-red-400/40' : ''
         } ${className}`}
         {...rest}
       >
@@ -39,7 +39,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
         ))}
       </select>
       {error && (
-        <p role="alert" className="text-xs text-red-600">
+        <p role="alert" className="text-xs text-red-600 font-medium">
           {error}
         </p>
       )}

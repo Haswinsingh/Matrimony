@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { GlassCard } from '../../components/ui/Glass';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { Toast, type ToastMessage } from '../../components/ui/Toast';
 import { api } from '../../services/api';
@@ -55,7 +56,7 @@ export function ShortlistedProfilesPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-serif font-bold text-[#6B1D2F]">
+      <h1 className="text-2xl font-serif font-bold text-[#8B2452]">
         {t('dash.nav.shortlists')}
       </h1>
 
@@ -67,17 +68,14 @@ export function ShortlistedProfilesPage() {
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {items.map((item) => (
-            <div
-              key={item.id}
-              className="bg-white rounded-2xl border border-[#D4AF37]/30 p-5 space-y-3 shadow-sm"
-            >
-              <span className="text-xs font-semibold text-[#6B1D2F]">
+            <GlassCard key={item.id} hover className="p-5 space-y-3">
+              <span className="text-xs font-semibold text-[#8B2452]">
                 {item.profile.matrimonyId}
               </span>
-              <h2 className="font-serif font-bold text-lg">
+              <h2 className="font-serif font-bold text-lg text-[#25212A]">
                 {item.profile.fullName} • {item.profile.age} {t('common.yrs')}
               </h2>
-              <p className="text-xs text-[#221F1F]/70">
+              <p className="text-xs text-[#77717D]">
                 {item.profile.occupation} • {item.profile.currentLocation?.city}
               </p>
               <div className="flex gap-2 pt-1">
@@ -94,7 +92,7 @@ export function ShortlistedProfilesPage() {
                   <Trash2 className="w-4 h-4 text-red-600" />
                 </Button>
               </div>
-            </div>
+            </GlassCard>
           ))}
         </div>
       )}

@@ -4,12 +4,12 @@ export function LoadingSkeleton({ count = 3 }: { count?: number }) {
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="bg-white rounded-2xl border border-[#D4AF37]/20 p-5 space-y-4 animate-pulse"
+          className="glass-card rounded-[24px] p-5 space-y-4 animate-pulse"
         >
-          <div className="h-44 rounded-xl bg-stone-200" />
-          <div className="h-4 w-2/3 rounded bg-stone-200" />
-          <div className="h-3 w-1/2 rounded bg-stone-200" />
-          <div className="h-9 w-full rounded-lg bg-stone-200" />
+          <div className="h-44 rounded-2xl bg-[#8B2452]/10" />
+          <div className="h-4 w-2/3 rounded-lg bg-[#8B2452]/10" />
+          <div className="h-3 w-1/2 rounded-lg bg-[#8B2452]/10" />
+          <div className="h-9 w-full rounded-xl bg-[#8B2452]/10" />
         </div>
       ))}
     </div>

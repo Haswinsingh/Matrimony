@@ -28,7 +28,7 @@ export function MembershipPlansPage() {
           setApiPlans(res.data.data);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const fallbackPlans = [
@@ -79,12 +79,12 @@ export function MembershipPlansPage() {
 
   const plans = apiPlans
     ? apiPlans.map((p) => ({
-        tier: p.tier,
-        name: p.name,
-        price: `₹${p.priceInr.toLocaleString('en-IN')}`,
-        featured: p.tier === 'PREMIUM',
-        features: p.features,
-      }))
+      tier: p.tier,
+      name: p.name,
+      price: `₹${p.priceInr.toLocaleString('en-IN')}`,
+      featured: p.tier === 'PREMIUM',
+      features: p.features,
+    }))
     : fallbackPlans;
 
   return (
@@ -95,24 +95,23 @@ export function MembershipPlansPage() {
         {plans.map((plan) => (
           <div
             key={plan.tier}
-            className={`rounded-2xl p-6 flex flex-col justify-between space-y-6 ${
-              plan.featured
-                ? 'bg-[#6B1D2F] text-white border-2 border-[#D4AF37] shadow-lg'
-                : 'bg-white text-[#221F1F] border border-[#D4AF37]/30 shadow-sm'
-            }`}
+            className={`rounded-[26px] p-6 sm:p-7 flex flex-col justify-between space-y-6 transition-all ${plan.featured
+                ? 'glass-brand text-white border-2 border-[#D9A441]/75 shadow-[0_20px_48px_rgba(139,36,82,0.28)]'
+                : 'glass-card glass-card-hover text-[#25212A]'
+              }`}
           >
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-serif text-xl font-bold">{plan.name}</h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-serif text-2xl font-bold">{plan.name}</h3>
                 {plan.featured && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#D4AF37] text-[#221F1F] text-[11px] font-bold">
+                  <span className="px-3 py-1 rounded-full bg-[#D9A441] text-[#25212A] text-[11px] font-bold shadow-xs">
                     {t('plans.popular')}
                   </span>
                 )}
               </div>
 
               <div>
-                <span className="text-3xl font-bold">{plan.price}</span>
+                <span className="text-3xl font-bold tracking-tight">{plan.price}</span>
                 {plan.tier !== 'FREE' && (
                   <span className="text-xs opacity-75 ml-1">{t('plans.perMonth')}</span>
                 )}
@@ -120,13 +119,14 @@ export function MembershipPlansPage() {
 
               <ul className="space-y-2.5 text-sm">
                 {plan.features.map((feat) => (
-                  <li key={feat} className="flex items-start gap-2">
+                  <li key={feat} className="flex items-start gap-2.5">
                     <Check
-                      className={`w-4 h-4 mt-0.5 shrink-0 ${
-                        plan.featured ? 'text-[#D4AF37]' : 'text-[#6B1D2F]'
-                      }`}
+                      className={`w-4 h-4 mt-0.5 shrink-0 ${plan.featured ? 'text-[#D9A441]' : 'text-[#8B2452]'
+                        }`}
                     />
-                    <span>{feat}</span>
+                    <span className={plan.featured ? 'text-white/90' : 'text-[#25212A]/85'}>
+                      {feat}
+                    </span>
                   </li>
                 ))}
               </ul>

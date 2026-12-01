@@ -397,13 +397,13 @@ export function RegistrationWizard() {
   if (submittedConfirmation) {
     return (
       <div className="max-w-2xl mx-auto my-12 px-4">
-        <div className="bg-white rounded-2xl border border-[#D4AF37]/40 p-8 text-center space-y-5 shadow-sm">
+        <div className="glass-panel rounded-[28px] p-8 sm:p-10 text-center space-y-5">
           <CheckCircle2 className="w-14 h-14 text-emerald-600 mx-auto" />
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#6B1D2F]">
+          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#8B2452]">
             {t('reg.confirmTitle')}
           </h1>
-          <p className="text-sm sm:text-base text-[#221F1F]/80">{t('reg.confirmSubtitle')}</p>
-          <div className="inline-block px-4 py-2 rounded-xl bg-[#FAF6F0] border border-[#D4AF37]/40 text-sm font-semibold text-[#6B1D2F]">
+          <p className="text-sm sm:text-base text-[#77717D]">{t('reg.confirmSubtitle')}</p>
+          <div className="inline-block px-4 py-2 rounded-full glass-subtle text-sm font-semibold text-[#8B2452]">
             {t('auth.matrimonyId')}: {status.matrimonyId} • {status.approvalStatus}
           </div>
           <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -448,33 +448,33 @@ export function RegistrationWizard() {
       />
 
       {actionError && (
-        <div role="alert" className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">
+        <div role="alert" className="p-3.5 rounded-2xl bg-red-50/90 border border-red-200 text-sm text-red-700">
           {actionError}
         </div>
       )}
       {actionSuccess && (
-        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-800">
+        <div className="p-3.5 rounded-2xl bg-emerald-50/90 border border-emerald-200 text-sm text-emerald-800">
           {actionSuccess}
         </div>
       )}
 
-      <div className="bg-white rounded-2xl border border-[#D4AF37]/30 p-6 sm:p-8 shadow-sm">
+      <div className="glass-panel rounded-[28px] p-6 sm:p-8">
         {/* Step 1 Summary */}
         {currentStep === 1 && (
           <div className="space-y-4">
-            <h2 className="text-xl font-serif font-bold text-[#6B1D2F]">{t('reg.steps.s1')}</h2>
-            <div className="grid sm:grid-cols-3 gap-4 text-sm bg-[#FAF6F0] p-4 rounded-xl border border-[#D4AF37]/30">
+            <h2 className="text-2xl font-serif font-bold text-[#8B2452]">{t('reg.steps.s1')}</h2>
+            <div className="grid sm:grid-cols-3 gap-4 text-sm glass-subtle p-4 rounded-2xl">
               <div>
-                <span className="text-stone-500 block text-xs">{t('auth.matrimonyId')}</span>
-                <span className="font-semibold">{status.matrimonyId}</span>
+                <span className="text-[#77717D] block text-xs">{t('auth.matrimonyId')}</span>
+                <span className="font-semibold text-[#25212A]">{status.matrimonyId}</span>
               </div>
               <div>
-                <span className="text-stone-500 block text-xs">{t('auth.fullName')}</span>
-                <span className="font-semibold">{status.fullName}</span>
+                <span className="text-[#77717D] block text-xs">{t('auth.fullName')}</span>
+                <span className="font-semibold text-[#25212A]">{status.fullName}</span>
               </div>
               <div>
-                <span className="text-stone-500 block text-xs">{t('auth.profileFor')}</span>
-                <span className="font-semibold">
+                <span className="text-[#77717D] block text-xs">{t('auth.profileFor')}</span>
+                <span className="font-semibold text-[#25212A]">
                   {status.gender === 'MALE' ? t('auth.groom') : t('auth.bride')}
                 </span>
               </div>
@@ -496,7 +496,7 @@ export function RegistrationWizard() {
             )}
             className="space-y-5"
           >
-            <h2 className="text-xl font-serif font-bold text-[#6B1D2F]">{t('reg.steps.s2')}</h2>
+            <h2 className="text-2xl font-serif font-bold text-[#8B2452]">{t('reg.steps.s2')}</h2>
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <Input
@@ -506,7 +506,7 @@ export function RegistrationWizard() {
                   {...step2Form.register('dateOfBirth')}
                 />
                 {computedAge !== null && (
-                  <p className="text-xs text-[#6B1D2F] font-medium mt-1">
+                  <p className="text-xs text-[#8B2452] font-semibold mt-1">
                     {t('reg.calculatedAge')}: {computedAge} {t('common.yrs')}
                   </p>
                 )}
@@ -602,7 +602,7 @@ export function RegistrationWizard() {
             onSubmit={step3Form.handleSubmit((vals) => void saveStep(3, vals))}
             className="space-y-5"
           >
-            <h2 className="text-xl font-serif font-bold text-[#6B1D2F]">{t('reg.steps.s3')}</h2>
+            <h2 className="text-2xl font-serif font-bold text-[#8B2452]">{t('reg.steps.s3')}</h2>
             <div className="grid sm:grid-cols-2 gap-4">
               <Input
                 label={t('reg.educationLevel')}
@@ -647,7 +647,7 @@ export function RegistrationWizard() {
             onSubmit={step4Form.handleSubmit((vals) => void saveStep(4, vals))}
             className="space-y-5"
           >
-            <h2 className="text-xl font-serif font-bold text-[#6B1D2F]">{t('reg.steps.s4')}</h2>
+            <h2 className="text-2xl font-serif font-bold text-[#8B2452]">{t('reg.steps.s4')}</h2>
             <div className="grid sm:grid-cols-2 gap-4">
               <Input label={t('reg.fatherName')} {...step4Form.register('fatherName')} />
               <Input
@@ -693,14 +693,14 @@ export function RegistrationWizard() {
                 {...step4Form.register('nativeDistrict')}
               />
             </div>
-            <div className="space-y-1">
-              <label className="block text-sm font-medium text-[#221F1F]">
+            <div className="space-y-1.5">
+              <label className="block text-sm font-medium text-[#25212A]">
                 {t('reg.familyDescription')}
               </label>
               <textarea
                 rows={3}
                 {...step4Form.register('familyDescription')}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 text-sm"
+                className="w-full px-3.5 py-2.5 rounded-[13px] glass-input text-sm text-[#25212A] focus:outline-none"
               />
             </div>
 
@@ -721,7 +721,7 @@ export function RegistrationWizard() {
             onSubmit={step5Form.handleSubmit((vals) => void saveStep(5, vals))}
             className="space-y-5"
           >
-            <h2 className="text-xl font-serif font-bold text-[#6B1D2F]">{t('reg.steps.s5')}</h2>
+            <h2 className="text-2xl font-serif font-bold text-[#8B2452]">{t('reg.steps.s5')}</h2>
             <div className="grid sm:grid-cols-2 gap-4">
               <Select
                 label={t('horoscope.rasi')}
@@ -770,12 +770,12 @@ export function RegistrationWizard() {
               />
             </div>
 
-            <div className="p-4 rounded-xl bg-[#FAF6F0] border border-[#D4AF37]/30 space-y-2">
-              <label className="block text-sm font-medium text-[#221F1F]">
+            <div className="p-4 rounded-2xl glass-subtle space-y-2.5">
+              <label className="block text-sm font-medium text-[#25212A]">
                 {t('horoscope.documentUpload')}
               </label>
               <div className="flex flex-wrap items-center gap-3">
-                <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#6B1D2F] text-[#6B1D2F] text-sm font-medium cursor-pointer hover:bg-[#6B1D2F]/5">
+                <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#8B2452]/35 bg-white/60 text-[#8B2452] text-sm font-semibold cursor-pointer hover:bg-white/90 transition-colors">
                   <FileText className="w-4 h-4" />
                   <span>{uploading ? t('common.loading') : t('horoscope.chooseFile')}</span>
                   <input
@@ -786,7 +786,7 @@ export function RegistrationWizard() {
                   />
                 </label>
                 {status.horoscopeDetails?.horoscopeDocumentUrl && (
-                  <span className="text-xs text-emerald-700 font-medium">
+                  <span className="text-xs text-emerald-700 font-semibold">
                     {t('horoscope.documentAttached')}
                   </span>
                 )}
@@ -824,7 +824,7 @@ export function RegistrationWizard() {
             )}
             className="space-y-5"
           >
-            <h2 className="text-xl font-serif font-bold text-[#6B1D2F]">{t('reg.steps.s6')}</h2>
+            <h2 className="text-2xl font-serif font-bold text-[#8B2452]">{t('reg.steps.s6')}</h2>
             <div className="grid sm:grid-cols-2 gap-4">
               <Input
                 label={t('reg.prefAgeMin')}
@@ -900,11 +900,11 @@ export function RegistrationWizard() {
         {currentStep === 7 && (
           <div className="space-y-6">
             <div>
-              <h2 className="text-xl font-serif font-bold text-[#6B1D2F]">{t('reg.steps.s7')}</h2>
-              <p className="text-sm text-[#221F1F]/70 mt-1">{t('reg.photoHint')}</p>
+              <h2 className="text-2xl font-serif font-bold text-[#8B2452]">{t('reg.steps.s7')}</h2>
+              <p className="text-sm text-[#77717D] mt-1">{t('reg.photoHint')}</p>
             </div>
 
-            <label className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#FAF6F0] border-2 border-dashed border-[#6B1D2F]/50 text-[#6B1D2F] text-sm font-medium cursor-pointer hover:bg-[#6B1D2F]/5">
+            <label className="inline-flex items-center gap-2.5 px-5 py-3 rounded-2xl glass-subtle border-2 border-dashed border-[#8B2452]/40 text-[#8B2452] text-sm font-semibold cursor-pointer hover:bg-white/80 transition-colors">
               <ImagePlus className="w-5 h-5" />
               <span>{uploading ? t('common.loading') : t('reg.uploadPhoto')}</span>
               <input
@@ -920,7 +920,7 @@ export function RegistrationWizard() {
                 {status.photos.map((photo, idx) => (
                   <div
                     key={photo.publicId}
-                    className="rounded-xl border border-[#D4AF37]/40 overflow-hidden bg-[#FAF6F0]"
+                    className="rounded-2xl overflow-hidden glass-card glass-card-hover"
                   >
                     <img
                       src={photo.url}
@@ -928,7 +928,7 @@ export function RegistrationWizard() {
                       className="w-full h-44 object-cover"
                     />
                     <div className="p-3 flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[#6B1D2F]">
+                      <span className="text-xs font-semibold text-[#8B2452]">
                         {photo.isPrimary ? t('reg.primaryPhoto') : `#${idx + 1}`}
                       </span>
                       <div className="flex items-center gap-1">
@@ -937,7 +937,7 @@ export function RegistrationWizard() {
                           onClick={() => void handleMovePhoto(idx, -1)}
                           disabled={idx === 0}
                           aria-label="Move up"
-                          className="p-1.5 rounded hover:bg-stone-200 disabled:opacity-30 cursor-pointer"
+                          className="p-1.5 rounded-lg hover:bg-white/80 disabled:opacity-30 cursor-pointer"
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
                         </button>
@@ -946,7 +946,7 @@ export function RegistrationWizard() {
                           onClick={() => void handleMovePhoto(idx, 1)}
                           disabled={idx === status.photos.length - 1}
                           aria-label="Move down"
-                          className="p-1.5 rounded hover:bg-stone-200 disabled:opacity-30 cursor-pointer"
+                          className="p-1.5 rounded-lg hover:bg-white/80 disabled:opacity-30 cursor-pointer"
                         >
                           <ArrowDown className="w-3.5 h-3.5" />
                         </button>
@@ -954,7 +954,7 @@ export function RegistrationWizard() {
                           type="button"
                           onClick={() => void handleDeletePhoto(photo.publicId)}
                           aria-label="Delete photo"
-                          className="p-1.5 rounded text-red-600 hover:bg-red-50 cursor-pointer"
+                          className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -977,16 +977,16 @@ export function RegistrationWizard() {
         {/* Step 8: Review & Submit */}
         {currentStep === 8 && (
           <div className="space-y-6">
-            <h2 className="text-xl font-serif font-bold text-[#6B1D2F]">{t('reg.steps.s8')}</h2>
+            <h2 className="text-2xl font-serif font-bold text-[#8B2452]">{t('reg.steps.s8')}</h2>
 
             <div className="grid sm:grid-cols-2 gap-4 text-sm">
-              <div className="p-4 rounded-xl bg-[#FAF6F0] border border-[#D4AF37]/30 space-y-2">
+              <div className="p-4 rounded-2xl glass-subtle space-y-2">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-semibold text-[#6B1D2F]">{t('reg.steps.s2')}</h3>
+                  <h3 className="font-semibold text-[#8B2452]">{t('reg.steps.s2')}</h3>
                   <button
                     type="button"
                     onClick={() => setCurrentStep(2)}
-                    className="text-xs underline text-[#6B1D2F] cursor-pointer"
+                    className="text-xs underline text-[#8B2452] cursor-pointer"
                   >
                     {t('reg.edit')}
                   </button>
@@ -1004,13 +1004,13 @@ export function RegistrationWizard() {
                 </p>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#FAF6F0] border border-[#D4AF37]/30 space-y-2">
+              <div className="p-4 rounded-2xl glass-subtle space-y-2">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-semibold text-[#6B1D2F]">{t('reg.steps.s3')}</h3>
+                  <h3 className="font-semibold text-[#8B2452]">{t('reg.steps.s3')}</h3>
                   <button
                     type="button"
                     onClick={() => setCurrentStep(3)}
-                    className="text-xs underline text-[#6B1D2F] cursor-pointer"
+                    className="text-xs underline text-[#8B2452] cursor-pointer"
                   >
                     {t('reg.edit')}
                   </button>
@@ -1020,13 +1020,13 @@ export function RegistrationWizard() {
                 <p>{status.educationCareer?.company ?? '-'}</p>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#FAF6F0] border border-[#D4AF37]/30 space-y-2">
+              <div className="p-4 rounded-2xl glass-subtle space-y-2">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-semibold text-[#6B1D2F]">{t('reg.steps.s4')}</h3>
+                  <h3 className="font-semibold text-[#8B2452]">{t('reg.steps.s4')}</h3>
                   <button
                     type="button"
                     onClick={() => setCurrentStep(4)}
-                    className="text-xs underline text-[#6B1D2F] cursor-pointer"
+                    className="text-xs underline text-[#8B2452] cursor-pointer"
                   >
                     {t('reg.edit')}
                   </button>
@@ -1036,13 +1036,13 @@ export function RegistrationWizard() {
                 <p>{status.familyDetails?.familyType ?? '-'}</p>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#FAF6F0] border border-[#D4AF37]/30 space-y-2">
+              <div className="p-4 rounded-2xl glass-subtle space-y-2">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-semibold text-[#6B1D2F]">{t('reg.steps.s5')}</h3>
+                  <h3 className="font-semibold text-[#8B2452]">{t('reg.steps.s5')}</h3>
                   <button
                     type="button"
                     onClick={() => setCurrentStep(5)}
-                    className="text-xs underline text-[#6B1D2F] cursor-pointer"
+                    className="text-xs underline text-[#8B2452] cursor-pointer"
                   >
                     {t('reg.edit')}
                   </button>
@@ -1061,12 +1061,12 @@ export function RegistrationWizard() {
               </div>
             </div>
 
-            <label className="flex items-start gap-2.5 text-sm text-[#221F1F] cursor-pointer">
+            <label className="flex items-start gap-2.5 text-sm text-[#25212A] cursor-pointer">
               <input
                 type="checkbox"
                 checked={acceptTerms}
                 onChange={(e) => setAcceptTerms(e.target.checked)}
-                className="mt-1 accent-[#6B1D2F]"
+                className="mt-1 accent-[#8B2452]"
               />
               <span>{t('reg.consentText')}</span>
             </label>

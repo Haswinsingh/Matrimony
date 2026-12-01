@@ -53,10 +53,10 @@ export function AdminLayout() {
             end={item.end}
             onClick={onClick}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+              `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                 isActive && !item.to.includes('?')
-                  ? 'bg-[#6B1D2F] text-white shadow-sm'
-                  : 'text-[#221F1F]/80 hover:bg-[#FAF6F0] hover:text-[#6B1D2F]'
+                  ? 'bg-gradient-to-r from-[#8B2452] to-[#A63366] text-white shadow-sm'
+                  : 'text-[#25212A]/80 hover:bg-white/75 hover:text-[#8B2452]'
               }`
             }
           >
@@ -68,7 +68,7 @@ export function AdminLayout() {
       <button
         type="button"
         onClick={() => void logout()}
-        className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+        className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-red-700 hover:bg-red-50/80 cursor-pointer transition-colors"
       >
         <LogOut className="w-4 h-4 shrink-0" />
         <span>{t('dash.nav.logout')}</span>
@@ -78,34 +78,34 @@ export function AdminLayout() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="lg:hidden flex items-center justify-between bg-white rounded-xl border border-[#D4AF37]/30 p-4 mb-5 shadow-sm">
+      <div className="lg:hidden flex items-center justify-between glass-panel rounded-2xl p-4 mb-5">
         <div>
-          <p className="text-xs font-semibold text-[#6B1D2F]">{user?.role}</p>
-          <p className="text-sm font-serif font-bold">{user?.fullName}</p>
+          <p className="text-xs font-semibold text-[#8B2452]">{user?.role}</p>
+          <p className="text-sm font-serif font-bold text-[#25212A]">{user?.fullName}</p>
         </div>
         <button
           type="button"
           onClick={() => setOpen((p) => !p)}
           aria-label="Toggle admin menu"
-          className="p-2 rounded-lg border border-[#D4AF37]/40 text-[#6B1D2F] cursor-pointer"
+          className="p-2 rounded-xl glass-subtle text-[#8B2452] cursor-pointer"
         >
           {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
       </div>
 
       {open && (
-        <div className="lg:hidden bg-white rounded-2xl border border-[#D4AF37]/30 p-4 mb-6 shadow-sm">
+        <div className="lg:hidden glass-panel rounded-[24px] p-4 mb-6">
           {renderLinks(() => setOpen(false))}
         </div>
       )}
 
       <div className="grid lg:grid-cols-12 gap-6 items-start">
-        <aside className="hidden lg:block lg:col-span-3 bg-white rounded-2xl border border-[#D4AF37]/30 p-4 shadow-sm sticky top-24 space-y-4">
-          <div className="p-3.5 rounded-xl bg-[#6B1D2F] text-white">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#D4AF37]">
+        <aside className="hidden lg:block lg:col-span-3 glass-panel rounded-[26px] p-4 sticky top-24 space-y-4">
+          <div className="p-4 rounded-2xl glass-brand text-white">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#F4D078]">
               {user?.role}
             </p>
-            <p className="font-serif font-bold truncate">{user?.fullName}</p>
+            <p className="font-serif text-lg font-bold truncate mt-0.5">{user?.fullName}</p>
           </div>
           {renderLinks()}
         </aside>

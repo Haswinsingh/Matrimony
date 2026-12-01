@@ -54,7 +54,7 @@ export function FileUpload({
 
   return (
     <div className="space-y-3">
-      <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FAF6F0] border border-[#6B1D2F]/40 text-[#6B1D2F] text-sm font-medium cursor-pointer hover:bg-[#6B1D2F]/5">
+      <label className="inline-flex items-center gap-2.5 px-5 py-3 rounded-2xl glass-subtle border-2 border-dashed border-[#8B2452]/35 text-[#8B2452] text-sm font-semibold cursor-pointer hover:bg-white/80 hover:border-[#8B2452]/60 transition-all">
         <UploadCloud className="w-4 h-4" />
         <span>{label}</span>
         <input type="file" accept={accept} onChange={(e) => void handleChange(e)} className="hidden" />

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { GlassCard } from '../../components/ui/Glass';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { Toast, type ToastMessage } from '../../components/ui/Toast';
 import { api } from '../../services/api';
@@ -53,7 +54,7 @@ export function BlockedProfilesPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-serif font-bold text-[#6B1D2F]">
+      <h1 className="text-2xl font-serif font-bold text-[#8B2452]">
         {t('discovery.blockedProfiles')}
       </h1>
 
@@ -65,15 +66,15 @@ export function BlockedProfilesPage() {
       ) : (
         <div className="space-y-3">
           {items.map((item) => (
-            <div
+            <GlassCard
               key={item.id}
-              className="bg-white rounded-2xl border border-[#D4AF37]/30 p-5 flex items-center justify-between gap-4 shadow-sm"
+              className="p-5 flex items-center justify-between gap-4"
             >
               <div>
-                <p className="text-xs font-semibold text-[#6B1D2F]">
+                <p className="text-xs font-semibold text-[#8B2452]">
                   {item.profile?.matrimonyId ?? item.blockedUserId}
                 </p>
-                <p className="font-serif font-bold text-base">
+                <p className="font-serif font-bold text-lg text-[#25212A]">
                   {item.profile?.fullName ?? 'Member'}
                 </p>
               </div>
@@ -84,7 +85,7 @@ export function BlockedProfilesPage() {
               >
                 {t('discovery.unblock')}
               </Button>
-            </div>
+            </GlassCard>
           ))}
         </div>
       )}

@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { GlassBadge, GlassFilterPanel, GlassTable } from '../../components/ui/Glass';
 import { Input } from '../../components/ui/Input';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { Select } from '../../components/ui/Select';
@@ -67,48 +68,50 @@ export function MemberManagementPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-serif font-bold text-[#6B1D2F]">
+      <h1 className="text-2xl font-serif font-bold text-[#8B2452]">
         {t('admin.nav.members')}
       </h1>
 
-      <form
-        onSubmit={handleFilter}
-        className="bg-white rounded-2xl border border-[#D4AF37]/30 p-5 grid sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end shadow-sm"
-      >
-        <Input
-          label={t('admin.searchIdOrName')}
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <Select
-          label={t('search.lookingFor')}
-          value={gender}
-          onChange={(e) => setGender(e.target.value)}
-          options={[
-            { value: '', label: t('discovery.any') },
-            { value: 'FEMALE', label: t('search.bride') },
-            { value: 'MALE', label: t('search.groom') },
-          ]}
-        />
-        <Select
-          label={t('dash.overview.approvalStatus')}
-          value={approvalStatus}
-          onChange={(e) => setApprovalStatus(e.target.value)}
-          options={[
-            { value: '', label: t('discovery.any') },
-            { value: 'PENDING', label: 'PENDING' },
-            { value: 'APPROVED', label: 'APPROVED' },
-            { value: 'REJECTED', label: 'REJECTED' },
-            { value: 'SUSPENDED', label: 'SUSPENDED' },
-          ]}
-        />
-        <Input
-          label={t('search.location')}
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
-        />
-        <Button type="submit">{t('search.searchButton')}</Button>
-      </form>
+      <GlassFilterPanel>
+        <form
+          onSubmit={handleFilter}
+          className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3.5 items-end"
+        >
+          <Input
+            label={t('admin.searchIdOrName')}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+          <Select
+            label={t('search.lookingFor')}
+            value={gender}
+            onChange={(e) => setGender(e.target.value)}
+            options={[
+              { value: '', label: t('discovery.any') },
+              { value: 'FEMALE', label: t('search.bride') },
+              { value: 'MALE', label: t('search.groom') },
+            ]}
+          />
+          <Select
+            label={t('dash.overview.approvalStatus')}
+            value={approvalStatus}
+            onChange={(e) => setApprovalStatus(e.target.value)}
+            options={[
+              { value: '', label: t('discovery.any') },
+              { value: 'PENDING', label: 'PENDING' },
+              { value: 'APPROVED', label: 'APPROVED' },
+              { value: 'REJECTED', label: 'REJECTED' },
+              { value: 'SUSPENDED', label: 'SUSPENDED' },
+            ]}
+          />
+          <Input
+            label={t('search.location')}
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+          />
+          <Button type="submit">{t('search.searchButton')}</Button>
+        </form>
+      </GlassFilterPanel>
 
       {loading ? (
         <LoadingSkeleton count={3} />
@@ -117,40 +120,46 @@ export function MemberManagementPage() {
       ) : items.length === 0 ? (
         <EmptyState />
       ) : (
-        <div className="bg-white rounded-2xl border border-[#D4AF37]/30 overflow-x-auto shadow-sm">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-[#FAF6F0] text-xs uppercase text-[#6B1D2F]">
-              <tr>
-                <th className="px-4 py-3">Matrimony ID</th>
-                <th className="px-4 py-3">{t('auth.fullName')}</th>
-                <th className="px-4 py-3">{t('search.location')}</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Action</th>
+        <GlassTable>
+          <thead className="bg-white/60 text-xs uppercase text-[#8B2452]">
+            <tr>
+              <th className="px-4 py-3.5">Matrimony ID</th>
+              <th className="px-4 py-3.5">{t('auth.fullName')}</th>
+              <th className="px-4 py-3.5">{t('search.location')}</th>
+              <th className="px-4 py-3.5">Status</th>
+              <th className="px-4 py-3.5">Action</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-white/60">
+            {items.map((m) => (
+              <tr key={m.userId} className="hover:bg-white/35 transition-colors">
+                <td className="px-4 py-3.5 font-semibold text-[#8B2452]">{m.matrimonyId}</td>
+                <td className="px-4 py-3.5 font-medium text-[#25212A]">{m.fullName}</td>
+                <td className="px-4 py-3.5 text-[#77717D]">{m.location}</td>
+                <td className="px-4 py-3.5">
+                  <GlassBadge
+                    tone={
+                      m.approvalStatus === 'APPROVED'
+                        ? 'success'
+                        : m.approvalStatus === 'REJECTED' || m.approvalStatus === 'SUSPENDED'
+                          ? 'danger'
+                          : 'gold'
+                    }
+                  >
+                    {m.approvalStatus}
+                  </GlassBadge>
+                </td>
+                <td className="px-4 py-3.5">
+                  <Link to={`/admin/members/${m.userId}`}>
+                    <Button variant="outline" size="sm">
+                      {t('admin.inspect')}
+                    </Button>
+                  </Link>
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-100">
-              {items.map((m) => (
-                <tr key={m.userId}>
-                  <td className="px-4 py-3 font-semibold text-[#6B1D2F]">{m.matrimonyId}</td>
-                  <td className="px-4 py-3">{m.fullName}</td>
-                  <td className="px-4 py-3 text-stone-600">{m.location}</td>
-                  <td className="px-4 py-3">
-                    <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-[#FAF6F0] border border-[#D4AF37]/40">
-                      {m.approvalStatus}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Link to={`/admin/members/${m.userId}`}>
-                      <Button variant="outline" size="sm">
-                        {t('admin.inspect')}
-                      </Button>
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </GlassTable>
       )}
     </div>
   );

@@ -115,16 +115,16 @@ export function PhotosPage() {
   if (error) return <ErrorState onRetry={() => void loadPhotos()} />;
 
   return (
-    <div className="bg-white rounded-2xl border border-[#D4AF37]/30 p-6 sm:p-8 shadow-sm space-y-6">
+    <div className="glass-panel rounded-[26px] p-6 sm:p-8 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-serif font-bold text-[#6B1D2F]">
+          <h1 className="text-2xl font-serif font-bold text-[#8B2452]">
             {t('dash.nav.photos')}
           </h1>
-          <p className="text-sm text-[#221F1F]/70 mt-1">{t('reg.photoHint')}</p>
+          <p className="text-sm text-[#77717D] mt-1">{t('reg.photoHint')}</p>
         </div>
 
-        <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#6B1D2F] hover:bg-[#4E1220] text-white text-sm font-medium cursor-pointer">
+        <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[14px] bg-gradient-to-r from-[#8B2452] to-[#A63366] hover:from-[#6D193F] hover:to-[#8B2452] text-white text-sm font-semibold shadow-sm cursor-pointer transition-all">
           <ImagePlus className="w-4 h-4" />
           <span>{uploading ? t('common.loading') : t('reg.uploadPhoto')}</span>
           <input
@@ -143,15 +143,15 @@ export function PhotosPage() {
           {photos.map((photo, idx) => (
             <div
               key={photo.publicId}
-              className="rounded-xl border border-[#D4AF37]/40 overflow-hidden bg-[#FAF6F0]"
+              className="rounded-2xl overflow-hidden glass-card glass-card-hover"
             >
               <img
                 src={photo.url}
                 alt={`Member ${idx + 1}`}
                 className="w-full h-48 object-cover"
               />
-              <div className="p-3 flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[#6B1D2F]">
+              <div className="p-3.5 flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[#8B2452]">
                   {photo.isPrimary ? t('reg.primaryPhoto') : `#${idx + 1}`}
                 </span>
                 <div className="flex items-center gap-1">
@@ -160,7 +160,7 @@ export function PhotosPage() {
                       type="button"
                       onClick={() => void handleSetPrimary(photo.publicId)}
                       title={t('dash.photos.setPrimary')}
-                      className="p-1.5 rounded hover:bg-[#D4AF37]/20 text-[#6B1D2F] cursor-pointer"
+                      className="p-1.5 rounded-lg hover:bg-[#D9A441]/20 text-[#8B2452] cursor-pointer"
                     >
                       <Star className="w-3.5 h-3.5" />
                     </button>
@@ -169,7 +169,7 @@ export function PhotosPage() {
                     type="button"
                     onClick={() => void handleMove(idx, -1)}
                     disabled={idx === 0}
-                    className="p-1.5 rounded hover:bg-stone-200 disabled:opacity-30 cursor-pointer"
+                    className="p-1.5 rounded-lg hover:bg-white/80 disabled:opacity-30 cursor-pointer"
                   >
                     <ArrowUp className="w-3.5 h-3.5" />
                   </button>
@@ -177,14 +177,14 @@ export function PhotosPage() {
                     type="button"
                     onClick={() => void handleMove(idx, 1)}
                     disabled={idx === photos.length - 1}
-                    className="p-1.5 rounded hover:bg-stone-200 disabled:opacity-30 cursor-pointer"
+                    className="p-1.5 rounded-lg hover:bg-white/80 disabled:opacity-30 cursor-pointer"
                   >
                     <ArrowDown className="w-3.5 h-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(photo.publicId)}
-                    className="p-1.5 rounded text-red-600 hover:bg-red-50 cursor-pointer"
+                    className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

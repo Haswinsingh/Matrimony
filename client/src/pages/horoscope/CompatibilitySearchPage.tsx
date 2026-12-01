@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
+import { GlassPanel } from '../../components/ui/Glass';
 import { Input } from '../../components/ui/Input';
 
 export function CompatibilitySearchPage() {
@@ -18,12 +19,12 @@ export function CompatibilitySearchPage() {
   };
 
   return (
-    <div className="max-w-xl bg-white rounded-2xl border border-[#D4AF37]/30 p-6 sm:p-8 shadow-sm space-y-5">
+    <GlassPanel className="max-w-xl p-6 sm:p-8 space-y-5">
       <div>
-        <h1 className="text-2xl font-serif font-bold text-[#6B1D2F]">
+        <h1 className="text-2xl font-serif font-bold text-[#8B2452]">
           {t('horoscope.compatibilityTitle')}
         </h1>
-        <p className="text-sm text-[#221F1F]/70 mt-1">
+        <p className="text-sm text-[#77717D] mt-1">
           {t('horoscope.compatibilitySubtitle')}
         </p>
       </div>
@@ -40,6 +41,6 @@ export function CompatibilitySearchPage() {
           <span>{t('horoscope.runPorutham')}</span>
         </Button>
       </form>
-    </div>
+    </GlassPanel>
   );
 }

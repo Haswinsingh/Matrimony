@@ -12,17 +12,16 @@ export function SectionHeading({
   const alignment = align === 'center' ? 'text-center mx-auto' : 'text-left';
 
   return (
-    <div className={`max-w-2xl space-y-2 ${alignment}`}>
+    <div className={`max-w-2xl space-y-2.5 ${alignment}`}>
       <div
-        className={`h-1 w-12 rounded-full bg-[#D4AF37] ${
-          align === 'center' ? 'mx-auto' : ''
-        }`}
+        className={`h-1 w-14 rounded-full bg-gradient-to-r from-[#8B2452] via-[#C46A8B] to-[#D9A441] ${align === 'center' ? 'mx-auto' : ''
+          }`}
       />
-      <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#6B1D2F]">
+      <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-[#8B2452] tracking-tight">
         {title}
       </h2>
       {subtitle && (
-        <p className="text-sm sm:text-base text-[#221F1F]/70">{subtitle}</p>
+        <p className="text-sm sm:text-base text-[#77717D] leading-relaxed">{subtitle}</p>
       )}
     </div>
   );

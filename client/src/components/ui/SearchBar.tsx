@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { Search, Sparkles } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -21,22 +21,32 @@ export function SearchBar() {
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (isAuthenticated) {
-      navigate('/dashboard');
+      const params = new URLSearchParams({
+        gender,
+        ageMin: ageFrom,
+        ageMax: ageTo,
+      });
+      if (location !== 'ALL') params.set('city', location);
+      if (community !== 'ALL') params.set('religion', community);
+      navigate(`/dashboard/search?${params.toString()}`);
       return;
     }
     setPromptVisible(true);
   };
 
   return (
-    <div className="bg-white rounded-2xl shadow-md border border-[#D4AF37]/40 p-5 sm:p-7">
-      <div className="mb-4">
-        <h2 className="text-lg sm:text-xl font-serif font-bold text-[#6B1D2F]">
-          {t('search.title')}
-        </h2>
-        <p className="text-xs sm:text-sm text-[#221F1F]/70">{t('search.subtitle')}</p>
+    <div className="glass-panel rounded-[28px] p-5 sm:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#8B2452] flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-[#D9A441]" />
+            <span>{t('search.title')}</span>
+          </h2>
+          <p className="text-xs sm:text-sm text-[#77717D] mt-0.5">{t('search.subtitle')}</p>
+        </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+      <form onSubmit={handleSubmit} className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3.5 items-end">
         <Select
           label={t('search.lookingFor')}
           value={gender}
@@ -47,7 +57,7 @@ export function SearchBar() {
           ]}
         />
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2.5">
           <Select
             label={t('search.ageFrom')}
             value={ageFrom}
@@ -102,13 +112,9 @@ export function SearchBar() {
       </form>
 
       {promptVisible && !isAuthenticated && (
-        <div className="mt-4 p-3.5 rounded-xl bg-[#FAF6F0] border border-[#D4AF37]/40 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-[#221F1F]">{t('search.searchPrompt')}</p>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => navigate('/register')}
-          >
+        <div className="mt-4 p-4 rounded-2xl glass-subtle border-[#D9A441]/35 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-[#25212A]">{t('search.searchPrompt')}</p>
+          <Button variant="secondary" size="sm" onClick={() => navigate('/register')}>
             {t('common.getStarted')}
           </Button>
         </div>

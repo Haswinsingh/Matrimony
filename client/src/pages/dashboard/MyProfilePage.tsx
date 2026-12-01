@@ -161,12 +161,12 @@ export function MyProfilePage() {
   if (error) return <ErrorState onRetry={() => void loadProfile()} />;
 
   return (
-    <div className="bg-white rounded-2xl border border-[#D4AF37]/30 p-6 sm:p-8 shadow-sm space-y-6">
+    <div className="glass-panel rounded-[26px] p-6 sm:p-8 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-serif font-bold text-[#6B1D2F]">
+        <h1 className="text-2xl font-serif font-bold text-[#8B2452]">
           {t('dash.nav.profile')}
         </h1>
-        <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[#FAF6F0] border border-[#D4AF37]/40 text-[#6B1D2F]">
+        <span className="text-xs font-semibold px-3.5 py-1 rounded-full glass-subtle text-[#8B2452]">
           {t('reg.completionLabel', { percent: completion })}
         </span>
       </div>
@@ -210,14 +210,14 @@ export function MyProfilePage() {
           <Input label={t('reg.motherOccupation')} {...form.register('motherOccupation')} />
         </div>
 
-        <div className="space-y-1">
-          <label className="block text-sm font-medium text-[#221F1F]">
+        <div className="space-y-1.5">
+          <label className="block text-sm font-medium text-[#25212A]">
             {t('dash.profile.aboutMe')}
           </label>
           <textarea
             rows={4}
             {...form.register('aboutMe')}
-            className="w-full px-3.5 py-2.5 rounded-lg border border-stone-300 text-sm"
+            className="w-full px-3.5 py-2.5 rounded-[13px] glass-input text-sm text-[#25212A] focus:outline-none"
           />
         </div>
 

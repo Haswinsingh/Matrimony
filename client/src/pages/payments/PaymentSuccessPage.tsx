@@ -2,6 +2,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
+import { GlassPanel } from '../../components/ui/Glass';
 
 export function PaymentSuccessPage() {
   const { t } = useTranslation();
@@ -10,15 +11,13 @@ export function PaymentSuccessPage() {
 
   return (
     <div className="max-w-lg mx-auto my-14 px-4">
-      <div className="bg-white rounded-2xl border border-[#D4AF37]/40 p-8 text-center space-y-5 shadow-sm">
+      <GlassPanel className="p-8 sm:p-10 text-center space-y-5">
         <CheckCircle2 className="w-14 h-14 text-emerald-600 mx-auto" />
-        <h1 className="text-2xl font-serif font-bold text-[#6B1D2F]">
+        <h1 className="text-2xl font-serif font-bold text-[#8B2452]">
           {t('payments.successTitle')}
         </h1>
-        <p className="text-sm text-[#221F1F]/80">
-          {t('payments.successDesc', { tier })}
-        </p>
-        <div className="flex justify-center gap-3">
+        <p className="text-sm text-[#77717D]">{t('payments.successDesc', { tier })}</p>
+        <div className="flex flex-wrap justify-center gap-3">
           <Link to="/dashboard/membership">
             <Button>{t('payments.viewMembership')}</Button>
           </Link>
@@ -26,7 +25,7 @@ export function PaymentSuccessPage() {
             <Button variant="outline">{t('auth.continueDashboard')}</Button>
           </Link>
         </div>
-      </div>
+      </GlassPanel>
     </div>
   );
 }

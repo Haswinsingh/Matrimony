@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { GlassBadge, GlassPanel, GlassStatCard, GlassTable } from '../../components/ui/Glass';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { Select } from '../../components/ui/Select';
 import { Toast, type ToastMessage } from '../../components/ui/Toast';
@@ -79,27 +80,27 @@ export function AdminPaymentsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-serif font-bold text-[#6B1D2F]">
+      <h1 className="text-2xl font-serif font-bold text-[#8B2452]">
         {t('admin.nav.payments')}
       </h1>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl border border-[#D4AF37]/30 p-4 shadow-sm">
-          <p className="text-xs text-stone-500">{t('payments.totalRevenue')}</p>
-          <p className="text-2xl font-serif font-bold">₹{data.analytics.totalRevenueInr}</p>
-        </div>
-        <div className="bg-white rounded-2xl border border-[#D4AF37]/30 p-4 shadow-sm">
-          <p className="text-xs text-stone-500">{t('payments.capturedTx')}</p>
-          <p className="text-2xl font-serif font-bold">{data.analytics.capturedCount}</p>
-        </div>
-        <div className="bg-white rounded-2xl border border-[#D4AF37]/30 p-4 shadow-sm">
-          <p className="text-xs text-stone-500">{t('admin.stats.paid')}</p>
-          <p className="text-2xl font-serif font-bold">{data.analytics.activeSubscriptions}</p>
-        </div>
-        <div className="bg-white rounded-2xl border border-[#D4AF37]/30 p-4 shadow-sm">
-          <p className="text-xs text-stone-500">{t('payments.pendingRefunds')}</p>
-          <p className="text-2xl font-serif font-bold">{data.analytics.pendingRefunds}</p>
-        </div>
+        <GlassStatCard
+          label={t('payments.totalRevenue')}
+          value={`₹${data.analytics.totalRevenueInr}`}
+        />
+        <GlassStatCard
+          label={t('payments.capturedTx')}
+          value={data.analytics.capturedCount}
+        />
+        <GlassStatCard
+          label={t('admin.stats.paid')}
+          value={data.analytics.activeSubscriptions}
+        />
+        <GlassStatCard
+          label={t('payments.pendingRefunds')}
+          value={data.analytics.pendingRefunds}
+        />
       </div>
 
       <div className="max-w-xs">
@@ -120,39 +121,46 @@ export function AdminPaymentsPage() {
         />
       </div>
 
-      <div className="bg-white rounded-2xl border border-[#D4AF37]/30 overflow-x-auto shadow-sm">
-        <table className="w-full text-sm text-left">
-          <thead className="bg-[#FAF6F0] text-xs uppercase text-[#6B1D2F]">
-            <tr>
-              <th className="px-4 py-3">Order ID</th>
-              <th className="px-4 py-3">Tier</th>
-              <th className="px-4 py-3">Amount</th>
-              <th className="px-4 py-3">Status</th>
+      <GlassTable>
+        <thead className="bg-white/60 text-xs uppercase text-[#8B2452]">
+          <tr>
+            <th className="px-4 py-3.5">Order ID</th>
+            <th className="px-4 py-3.5">Tier</th>
+            <th className="px-4 py-3.5">Amount</th>
+            <th className="px-4 py-3.5">Status</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-white/60">
+          {data.payments.map((p) => (
+            <tr key={p.id} className="hover:bg-white/35 transition-colors">
+              <td className="px-4 py-3.5 font-mono text-xs">{p.razorpayOrderId}</td>
+              <td className="px-4 py-3.5 font-semibold text-[#25212A]">{p.tier}</td>
+              <td className="px-4 py-3.5">₹{p.amountInr}</td>
+              <td className="px-4 py-3.5">
+                <GlassBadge tone={p.status === 'CAPTURED' ? 'success' : 'neutral'}>
+                  {p.status}
+                </GlassBadge>
+              </td>
             </tr>
-          </thead>
-          <tbody className="divide-y divide-stone-100">
-            {data.payments.map((p) => (
-              <tr key={p.id}>
-                <td className="px-4 py-3 font-mono text-xs">{p.razorpayOrderId}</td>
-                <td className="px-4 py-3 font-semibold">{p.tier}</td>
-                <td className="px-4 py-3">₹{p.amountInr}</td>
-                <td className="px-4 py-3">{p.status}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </GlassTable>
 
       {data.refunds.length > 0 && (
-        <div className="bg-white rounded-2xl border border-[#D4AF37]/30 p-6 shadow-sm space-y-3">
-          <h2 className="font-serif font-bold text-[#6B1D2F]">{t('payments.refundQueue')}</h2>
+        <GlassPanel className="p-6 space-y-3">
+          <h2 className="font-serif text-lg font-bold text-[#8B2452]">
+            {t('payments.refundQueue')}
+          </h2>
           {data.refunds.map((r) => (
-            <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-2 border-b border-stone-100 text-sm">
+            <div
+              key={r.id}
+              className="flex flex-wrap items-center justify-between gap-3 py-2.5 border-b border-white/60 last:border-0 text-sm"
+            >
               <div>
-                <p className="font-semibold">
+                <p className="font-semibold text-[#25212A]">
                   ₹{r.amountInr} — {r.status}
                 </p>
-                <p className="text-xs text-stone-500">{r.reason}</p>
+                <p className="text-xs text-[#77717D]">{r.reason}</p>
               </div>
               {r.status === 'REQUESTED' && (
                 <div className="flex gap-2">
@@ -170,7 +178,7 @@ export function AdminPaymentsPage() {
               )}
             </div>
           ))}
-        </div>
+        </GlassPanel>
       )}
 
       <Toast toast={toast} onClose={() => setToast(null)} />

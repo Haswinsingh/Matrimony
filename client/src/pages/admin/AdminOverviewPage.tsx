@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { GlassPanel, GlassStatCard } from '../../components/ui/Glass';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { api } from '../../services/api';
 
@@ -68,47 +69,41 @@ export function AdminOverviewPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-serif font-bold text-[#6B1D2F]">
+      <h1 className="text-2xl font-serif font-bold text-[#8B2452]">
         {t('admin.nav.overview')}
       </h1>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
         {statCards.map((c) => (
-          <div
-            key={c.label}
-            className="bg-white rounded-2xl border border-[#D4AF37]/30 p-4 shadow-sm space-y-1"
-          >
-            <p className="text-xs text-stone-500">{c.label}</p>
-            <p className="text-2xl font-serif font-bold text-[#221F1F]">{c.value}</p>
-          </div>
+          <GlassStatCard key={c.label} label={c.label} value={c.value} />
         ))}
       </div>
 
-      <div className="bg-white rounded-2xl border border-[#D4AF37]/30 p-6 shadow-sm space-y-4">
-        <h2 className="text-lg font-serif font-bold text-[#6B1D2F]">
+      <GlassPanel className="p-6 space-y-4">
+        <h2 className="text-lg font-serif font-bold text-[#8B2452]">
           {t('admin.recentActivity')}
         </h2>
         {data.recentActivities.length === 0 ? (
-          <p className="text-sm text-stone-500">{t('common.emptyTitle')}</p>
+          <p className="text-sm text-[#77717D]">{t('common.emptyTitle')}</p>
         ) : (
-          <div className="divide-y divide-stone-100 text-sm">
+          <div className="divide-y divide-white/60 text-sm">
             {data.recentActivities.map((act) => (
-              <div key={act.id} className="py-2.5 flex flex-wrap justify-between gap-2">
+              <div key={act.id} className="py-3 flex flex-wrap justify-between gap-2">
                 <div>
-                  <span className="font-semibold text-[#6B1D2F]">{act.action}</span>{' '}
-                  <span className="text-stone-600">
+                  <span className="font-semibold text-[#8B2452]">{act.action}</span>{' '}
+                  <span className="text-[#77717D]">
                     ({act.targetType} {act.targetId ?? ''})
                   </span>
-                  {act.reason && <p className="text-xs text-stone-500">{act.reason}</p>}
+                  {act.reason && <p className="text-xs text-[#77717D]">{act.reason}</p>}
                 </div>
-                <span className="text-xs text-stone-400">
+                <span className="text-xs text-[#77717D]">
                   {new Date(act.createdAt).toLocaleString()}
                 </span>
               </div>
             ))}
           </div>
         )}
-      </div>
+      </GlassPanel>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { GlassBadge, GlassCard } from '../../components/ui/Glass';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { Toast, type ToastMessage } from '../../components/ui/Toast';
 import { api } from '../../services/api';
@@ -62,7 +63,7 @@ export function ReportManagementPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-serif font-bold text-[#6B1D2F]">
+      <h1 className="text-2xl font-serif font-bold text-[#8B2452]">
         {t('admin.nav.reports')}
       </h1>
 
@@ -71,24 +72,21 @@ export function ReportManagementPage() {
       ) : (
         <div className="space-y-4">
           {items.map((r) => (
-            <div
-              key={r.id}
-              className="bg-white rounded-2xl border border-[#D4AF37]/30 p-5 space-y-3 shadow-sm text-sm"
-            >
+            <GlassCard key={r.id} className="p-5 sm:p-6 space-y-3 text-sm">
               <div className="flex flex-wrap justify-between gap-2">
                 <div>
-                  <span className="font-semibold text-[#6B1D2F]">
+                  <span className="font-semibold text-[#8B2452]">
                     {r.reportedFullName} ({r.reportedMatrimonyId})
                   </span>
-                  <p className="text-xs text-stone-500">
+                  <p className="text-xs text-[#77717D]">
                     Reason: {r.reason} • Reporter: {r.reporterMatrimonyId}
                   </p>
                 </div>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FAF6F0] border border-[#D4AF37]/40 h-fit">
+                <GlassBadge tone={r.status === 'PENDING' ? 'warning' : 'success'}>
                   {r.status}
-                </span>
+                </GlassBadge>
               </div>
-              {r.details && <p className="text-xs text-stone-700">{r.details}</p>}
+              {r.details && <p className="text-xs text-[#25212A]/85">{r.details}</p>}
 
               {r.status === 'PENDING' ? (
                 <div className="flex flex-wrap gap-2 pt-1">
@@ -99,7 +97,7 @@ export function ReportManagementPage() {
                     onChange={(e) =>
                       setNotesById((prev) => ({ ...prev, [r.id]: e.target.value }))
                     }
-                    className="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg border border-stone-300 text-xs"
+                    className="flex-1 min-w-[200px] px-3.5 py-2 rounded-[12px] glass-input text-xs focus:outline-none"
                   />
                   <Button
                     size="sm"
@@ -127,7 +125,7 @@ export function ReportManagementPage() {
                   <p className="text-xs text-emerald-800">Resolution: {r.resolutionNotes}</p>
                 )
               )}
-            </div>
+            </GlassCard>
           ))}
         </div>
       )}

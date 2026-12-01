@@ -171,53 +171,125 @@ export async function refreshUserSession(rawRefreshToken: string): Promise<AuthS
   }
 
   const tokenHash = hashToken(rawRefreshToken);
-  const user = await User.findOne({
-    'refreshTokens.tokenHash': tokenHash,
+  const now = new Date();
+
+  // First, attempt an atomic conditional claim: revoke the presented token only if still active & unexpired.
+  // MongoDB's single-document atomicity guarantees only one concurrent request can match and rotate it.
+  const claimedUser = await User.findOneAndUpdate(
+    {
+      isDeleted: false,
+      isSuspended: false,
+      isActive: true,
+      refreshTokens: {
+        $elemMatch: {
+          tokenHash,
+          revokedAt: { $exists: false },
+          expiresAt: { $gt: now },
+        },
+      },
+    },
+    {
+      $set: { 'refreshTokens.$[matched].revokedAt': now },
+    },
+    {
+      new: false,
+      arrayFilters: [
+        {
+          'matched.tokenHash': tokenHash,
+          'matched.revokedAt': { $exists: false },
+        },
+      ],
+      select: '+refreshTokens +passwordChangedAt',
+    },
+  );
+
+  if (claimedUser) {
+    const claimedToken = claimedUser.refreshTokens.find((t) => t.tokenHash === tokenHash);
+    if (!claimedToken) {
+      throw new AppError('Invalid refresh session', 401);
+    }
+
+    // Preserve the token family so reuse detection across rotated tokens continues to work.
+    const { rawToken, record } = createRefreshRecord(claimedToken.familyId);
+    const updatedUser = await User.findOneAndUpdate(
+      {
+        _id: claimedUser._id,
+        isDeleted: false,
+        isSuspended: false,
+        isActive: true,
+        ...(claimedUser.passwordChangedAt
+          ? { passwordChangedAt: claimedUser.passwordChangedAt }
+          : { passwordChangedAt: { $exists: false } }),
+      },
+      {
+        $push: { refreshTokens: record },
+      },
+      {
+        new: true,
+      },
+    );
+
+    if (!updatedUser) {
+      throw new AppError('Invalid refresh session', 401);
+    }
+
+    const accessToken = signAccessToken({
+      sub: String(updatedUser._id),
+      role: updatedUser.role,
+      matrimonyId: updatedUser.matrimonyId,
+    });
+    return {
+      user: toSafeUserDTO(updatedUser),
+      accessToken,
+      refreshToken: rawToken,
+    };
+  }
+
+  // Rotation failed – determine why.
+  // Fetch the token document (if it exists) to differentiate invalid, expired, or reused.
+  const userWithToken = await User.findOne({
     isDeleted: false,
+    'refreshTokens.tokenHash': tokenHash,
   }).select('+refreshTokens');
 
-  if (!user || user.isSuspended || !user.isActive) {
+  if (!userWithToken || userWithToken.isSuspended || !userWithToken.isActive) {
     throw new AppError('Invalid refresh session', 401);
   }
 
-  const matched = user.refreshTokens.find((t) => t.tokenHash === tokenHash);
+  const matched = userWithToken.refreshTokens.find((t) => t.tokenHash === tokenHash);
   if (!matched) {
     throw new AppError('Invalid refresh session', 401);
   }
 
-  // Reuse detection: if token was already revoked, revoke the entire token family!
+  // Token exists but is either revoked or expired.
   if (matched.revokedAt) {
+    // Refresh token reuse detected – revoke entire family.
     const compromisedFamily = matched.familyId;
-    user.refreshTokens = user.refreshTokens.map((t) =>
-      t.familyId === compromisedFamily && !t.revokedAt ? { ...t, revokedAt: new Date() } : t,
+    await User.updateOne(
+      { _id: userWithToken._id },
+      {
+        $set: {
+          'refreshTokens.$[elem].revokedAt': now,
+        },
+      },
+      {
+        arrayFilters: [{ 'elem.familyId': compromisedFamily, 'elem.revokedAt': { $exists: false } }],
+      },
     );
-    await user.save();
     throw new AppError('Refresh token reuse detected. Session family revoked.', 401);
   }
 
-  if (matched.expiresAt.getTime() < Date.now()) {
-    matched.revokedAt = new Date();
-    await user.save();
+  if (matched.expiresAt.getTime() < now.getTime()) {
+    // Expired token – mark as revoked for audit.
+    await User.updateOne(
+      { _id: userWithToken._id, 'refreshTokens.tokenHash': tokenHash },
+      { $set: { 'refreshTokens.$.revokedAt': now } },
+    );
     throw new AppError('Refresh session expired', 401);
   }
 
-  // Rotate: revoke used token and issue replacement in the same family
-  matched.revokedAt = new Date();
-  const { rawToken, record } = createRefreshRecord(matched.familyId);
-  user.refreshTokens.push(record);
-  await user.save();
-
-  const accessToken = signAccessToken({
-    sub: String(user._id),
-    role: user.role,
-    matrimonyId: user.matrimonyId,
-  });
-
-  return {
-    user: toSafeUserDTO(user),
-    accessToken,
-    refreshToken: rawToken,
-  };
+  // Fallback – should not happen but guard.
+  throw new AppError('Invalid refresh session', 401);
 }
 
 export async function logoutSession(rawRefreshToken?: string): Promise<void> {
@@ -272,6 +344,7 @@ export async function resendVerificationOtp(
     await createAndSendOtp(user._id as Types.ObjectId, 'MOBILE_VERIFY', 'MOBILE', user.mobile);
   }
 }
+
 
 export async function requestPasswordReset(
   identifier: string,

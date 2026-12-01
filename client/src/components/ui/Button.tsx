@@ -11,17 +11,20 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'bg-[#6B1D2F] hover:bg-[#4E1220] text-white shadow-sm',
-  secondary: 'bg-[#D4AF37] hover:bg-[#B59024] text-[#221F1F] font-semibold shadow-sm',
+  primary:
+    'bg-gradient-to-r from-[#8B2452] to-[#A63366] hover:from-[#6D193F] hover:to-[#8B2452] text-white shadow-[0_6px_20px_rgba(139,36,82,0.24)] border border-white/20',
+  secondary:
+    'bg-gradient-to-r from-[#D9A441] to-[#E6B85C] hover:from-[#C28E2C] hover:to-[#D9A441] text-[#25212A] font-semibold shadow-[0_6px_20px_rgba(217,164,65,0.28)] border border-white/40',
   outline:
-    'border border-[#6B1D2F] text-[#6B1D2F] hover:bg-[#6B1D2F]/5 bg-transparent',
-  ghost: 'text-[#221F1F] hover:bg-stone-100 bg-transparent',
+    'border border-[#8B2452]/35 text-[#8B2452] bg-white/55 backdrop-blur-md hover:bg-white/85 hover:border-[#8B2452]/60 shadow-xs',
+  ghost:
+    'text-[#25212A] hover:bg-white/60 backdrop-blur-sm bg-transparent border border-transparent',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'px-3 py-1.5 text-xs rounded-lg',
-  md: 'px-4 py-2.5 text-sm rounded-lg',
-  lg: 'px-6 py-3 text-base rounded-xl',
+  sm: 'px-3.5 py-2 text-xs rounded-[12px]',
+  md: 'px-4 py-2.5 text-sm rounded-[14px]',
+  lg: 'px-6 py-3 text-base rounded-[16px]',
 };
 
 export function Button({
@@ -38,7 +41,7 @@ export function Button({
     <button
       type={type}
       disabled={disabled || isLoading}
-      className={`inline-flex items-center justify-center gap-2 font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[#D4AF37] focus:ring-offset-1 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#D9A441] focus:ring-offset-1 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer active:scale-[0.99] ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
       {...rest}
     >
       {children}

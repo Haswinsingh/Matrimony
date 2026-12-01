@@ -10,11 +10,12 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ReportProfileDialog } from '../../components/discovery/ReportProfileDialog';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { GlassBadge, GlassPanel } from '../../components/ui/Glass';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { Toast, type ToastMessage } from '../../components/ui/Toast';
 import { api } from '../../services/api';
@@ -160,10 +161,10 @@ export function ProfileDetailsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-2xl border border-[#D4AF37]/30 p-6 sm:p-8 shadow-sm space-y-6">
+      <GlassPanel className="p-6 sm:p-8 space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-20 h-20 rounded-2xl bg-[#FAF6F0] border border-[#D4AF37]/40 overflow-hidden flex items-center justify-center shrink-0">
+            <div className="w-20 h-20 rounded-2xl glass-subtle overflow-hidden flex items-center justify-center shrink-0">
               {profile.photos[0]?.url ? (
                 <img
                   src={profile.photos[0].url}
@@ -171,24 +172,24 @@ export function ProfileDetailsPage() {
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <UserRound className="w-10 h-10 text-[#6B1D2F]/50" />
+                <UserRound className="w-10 h-10 text-[#8B2452]/50" />
               )}
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-[#6B1D2F]">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-semibold text-[#8B2452]">
                   {profile.matrimonyId}
                 </span>
                 {profile.isVerified && (
-                  <span className="inline-flex items-center gap-1 text-xs text-emerald-700 font-medium">
+                  <GlassBadge tone="success">
                     <ShieldCheck className="w-3.5 h-3.5" /> {t('common.verifiedBadge')}
-                  </span>
+                  </GlassBadge>
                 )}
               </div>
-              <h1 className="text-2xl font-serif font-bold text-[#221F1F]">
+              <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#25212A] mt-0.5">
                 {profile.fullName}
               </h1>
-              <p className="text-sm text-[#221F1F]/75">
+              <p className="text-sm text-[#77717D]">
                 {profile.age} {t('common.yrs')} • {profile.heightCm} cm • {profile.religion} /{' '}
                 {profile.caste}
               </p>
@@ -199,7 +200,10 @@ export function ProfileDetailsPage() {
             <Button
               variant="primary"
               size="sm"
-              disabled={Boolean(interaction.sentInterestStatus === 'PENDING' || interaction.sentInterestStatus === 'ACCEPTED')}
+              disabled={Boolean(
+                interaction.sentInterestStatus === 'PENDING' ||
+                  interaction.sentInterestStatus === 'ACCEPTED',
+              )}
               onClick={() => void handleSendInterest()}
             >
               <Heart className="w-4 h-4" />
@@ -219,20 +223,19 @@ export function ProfileDetailsPage() {
               </span>
             </Button>
 
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setReportOpen(true)}
-            >
+            <Link to={`/dashboard/compatibility/${encodeURIComponent(profile.matrimonyId)}`}>
+              <Button variant="secondary" size="sm">
+                <Sparkles className="w-4 h-4" />
+                <span>{t('horoscope.checkCompatibilityNav')}</span>
+              </Button>
+            </Link>
+
+            <Button variant="ghost" size="sm" onClick={() => setReportOpen(true)}>
               <Flag className="w-4 h-4 text-amber-700" />
               <span>{t('discovery.report')}</span>
             </Button>
 
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setBlockConfirmOpen(true)}
-            >
+            <Button variant="ghost" size="sm" onClick={() => setBlockConfirmOpen(true)}>
               <Ban className="w-4 h-4 text-red-700" />
               <span>{t('discovery.block')}</span>
             </Button>
@@ -247,7 +250,8 @@ export function ProfileDetailsPage() {
                 key={idx}
                 src={ph.url}
                 alt={`${profile.matrimonyId} ${idx + 1}`}
-                className="w-full h-32 object-cover rounded-xl border border-[#D4AF37]/30"
+                loading="lazy"
+                className="w-full h-36 object-cover rounded-2xl border border-white/80 shadow-xs"
               />
             ))}
           </div>
@@ -255,14 +259,14 @@ export function ProfileDetailsPage() {
 
         {/* Match Breakdown */}
         {match && (
-          <div className="p-4 rounded-xl bg-[#FAF6F0] border border-[#D4AF37]/40 space-y-2 text-sm">
-            <div className="flex items-center gap-2 font-serif font-bold text-[#6B1D2F]">
-              <Sparkles className="w-4 h-4 text-[#D4AF37]" />
+          <div className="p-5 rounded-2xl glass-subtle space-y-2 text-sm">
+            <div className="flex items-center gap-2 font-serif font-bold text-[#8B2452]">
+              <Sparkles className="w-4 h-4 text-[#D9A441]" />
               <span>
                 {t('discovery.matchScore')}: {match.matchPercentage}%
               </span>
             </div>
-            <p className="text-xs text-[#221F1F]/70">{match.methodologyNote}</p>
+            <p className="text-xs text-[#77717D]">{match.methodologyNote}</p>
             {match.matchedCriteria.length > 0 && (
               <p className="text-xs text-emerald-800">
                 <strong>{t('discovery.matchedFactors')}:</strong>{' '}
@@ -280,8 +284,8 @@ export function ProfileDetailsPage() {
 
         {/* Details Grid */}
         <div className="grid sm:grid-cols-2 gap-6 text-sm">
-          <div className="space-y-2">
-            <h2 className="font-serif font-bold text-[#6B1D2F]">{t('reg.steps.s3')}</h2>
+          <div className="p-5 rounded-2xl glass-subtle space-y-2">
+            <h2 className="font-serif text-lg font-bold text-[#8B2452]">{t('reg.steps.s3')}</h2>
             <p>
               <strong>{t('reg.qualification')}:</strong> {profile.education}
             </p>
@@ -299,8 +303,8 @@ export function ProfileDetailsPage() {
             </p>
           </div>
 
-          <div className="space-y-2">
-            <h2 className="font-serif font-bold text-[#6B1D2F]">{t('reg.steps.s4')}</h2>
+          <div className="p-5 rounded-2xl glass-subtle space-y-2">
+            <h2 className="font-serif text-lg font-bold text-[#8B2452]">{t('reg.steps.s4')}</h2>
             <p>
               <strong>{t('reg.fatherOccupation')}:</strong>{' '}
               {profile.familyDetails?.fatherOccupation ?? '-'}
@@ -316,15 +320,17 @@ export function ProfileDetailsPage() {
         </div>
 
         {profile.aboutMe && (
-          <div className="text-sm space-y-1">
-            <h2 className="font-serif font-bold text-[#6B1D2F]">{t('dash.profile.aboutMe')}</h2>
-            <p className="text-[#221F1F]/80">{profile.aboutMe}</p>
+          <div className="p-5 rounded-2xl glass-subtle text-sm space-y-1.5">
+            <h2 className="font-serif text-lg font-bold text-[#8B2452]">
+              {t('dash.profile.aboutMe')}
+            </h2>
+            <p className="text-[#25212A]/85 leading-relaxed">{profile.aboutMe}</p>
           </div>
         )}
 
         {horoscope && (
-          <div className="p-4 rounded-xl bg-[#FAF6F0] border border-[#D4AF37]/30 text-sm space-y-1">
-            <h2 className="font-serif font-bold text-[#6B1D2F]">{t('reg.steps.s5')}</h2>
+          <div className="p-5 rounded-2xl glass-subtle text-sm space-y-1.5">
+            <h2 className="font-serif text-lg font-bold text-[#8B2452]">{t('reg.steps.s5')}</h2>
             <p>
               {t(`horoscope.rasis.${horoscope.rasi}`)} •{' '}
               {t(`horoscope.nakshatras.${horoscope.nakshatra}`)}
@@ -334,7 +340,7 @@ export function ProfileDetailsPage() {
         )}
 
         {privateContact && (
-          <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-sm space-y-1">
+          <div className="p-5 rounded-2xl bg-emerald-50/90 border border-emerald-200 text-sm space-y-1">
             <h2 className="font-serif font-bold text-emerald-900">
               {t('discovery.authorizedContact')}
             </h2>
@@ -342,7 +348,7 @@ export function ProfileDetailsPage() {
             <p>Mobile: {privateContact.primaryMobile}</p>
           </div>
         )}
-      </div>
+      </GlassPanel>
 
       <ReportProfileDialog
         isOpen={reportOpen}

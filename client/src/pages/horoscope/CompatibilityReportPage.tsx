@@ -7,6 +7,7 @@ import {
   type CompatibilityReportData,
 } from '../../components/horoscope/HoroscopeComparison';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { GlassPanel } from '../../components/ui/Glass';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { api } from '../../services/api';
 
@@ -51,12 +52,12 @@ export function CompatibilityReportPage() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-2xl border border-[#D4AF37]/30 p-6 shadow-sm">
-        <p className="text-xs font-semibold text-[#6B1D2F]">{report.target.matrimonyId}</p>
-        <h1 className="text-2xl font-serif font-bold text-[#221F1F]">
+      <GlassPanel className="p-6">
+        <p className="text-xs font-semibold text-[#8B2452]">{report.target.matrimonyId}</p>
+        <h1 className="text-2xl font-serif font-bold text-[#25212A]">
           {t('horoscope.compatibilityReportFor', { name: report.target.fullName })}
         </h1>
-      </div>
+      </GlassPanel>
 
       <HoroscopeComparison report={report} />
     </div>

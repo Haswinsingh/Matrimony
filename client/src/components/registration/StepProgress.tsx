@@ -28,20 +28,20 @@ export function StepProgress({
   ];
 
   return (
-    <div className="bg-white rounded-2xl border border-[#D4AF37]/30 p-4 sm:p-6 shadow-sm space-y-4">
+    <div className="glass-panel rounded-[26px] p-5 sm:p-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span className="font-serif font-bold text-[#6B1D2F]">
+        <span className="font-serif text-lg font-bold text-[#8B2452]">
           {t('reg.stepOf', { current: currentStep, total: steps.length })} —{' '}
           {steps[currentStep - 1]}
         </span>
-        <span className="text-xs font-semibold text-[#6B1D2F] bg-[#FAF6F0] px-3 py-1 rounded-full border border-[#D4AF37]/40">
+        <span className="text-xs font-semibold text-[#8B2452] bg-[#8B2452]/10 px-3.5 py-1 rounded-full border border-[#8B2452]/20">
           {t('reg.completionLabel', { percent: completion })}
         </span>
       </div>
 
-      <div className="w-full h-2 rounded-full bg-stone-200 overflow-hidden">
+      <div className="w-full h-2.5 rounded-full bg-[#8B2452]/10 overflow-hidden">
         <div
-          className="h-full bg-gradient-to-r from-[#6B1D2F] to-[#D4AF37] transition-all duration-300"
+          className="h-full bg-gradient-to-r from-[#8B2452] via-[#C46A8B] to-[#D9A441] transition-all duration-300 rounded-full"
           style={{ width: `${completion}%` }}
         />
       </div>
@@ -59,14 +59,14 @@ export function StepProgress({
               type="button"
               disabled={!isClickable}
               onClick={() => isClickable && onSelectStep(stepNum)}
-              className={`flex flex-col items-center gap-1 p-2 rounded-xl text-center transition-colors ${
+              className={`flex flex-col items-center gap-1.5 p-2.5 rounded-2xl text-center transition-all ${
                 isActive
-                  ? 'bg-[#6B1D2F] text-white'
+                  ? 'bg-gradient-to-br from-[#8B2452] to-[#A63366] text-white shadow-sm'
                   : isCompleted
-                    ? 'bg-[#FAF6F0] text-[#6B1D2F] border border-[#D4AF37]/50 hover:bg-[#D4AF37]/15 cursor-pointer'
+                    ? 'glass-subtle text-[#8B2452] border-[#D9A441]/45 hover:bg-white/80 cursor-pointer'
                     : isClickable
-                      ? 'bg-stone-50 text-[#221F1F]/80 hover:bg-stone-100 cursor-pointer'
-                      : 'bg-stone-50 text-stone-400 cursor-not-allowed'
+                      ? 'bg-white/40 text-[#25212A]/80 hover:bg-white/75 cursor-pointer'
+                      : 'bg-white/25 text-[#77717D]/55 cursor-not-allowed'
               }`}
             >
               <span className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold border border-current/30">
