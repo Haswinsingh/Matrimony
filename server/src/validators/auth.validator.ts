@@ -23,6 +23,7 @@ export const registerSchema = z.object({
 export const loginSchema = z.object({
   identifier: z.string().trim().min(3, 'Email or mobile number is required'),
   password: z.string().min(1, 'Password is required').max(72),
+  portalGender: z.enum(['MALE', 'FEMALE']).optional(),
 });
 
 export const verifyOtpSchema = z.object({

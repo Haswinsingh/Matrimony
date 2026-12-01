@@ -2,12 +2,13 @@ import crypto from 'crypto';
 import { CookieOptions, Response } from 'express';
 import jwt, { SignOptions } from 'jsonwebtoken';
 import { env } from '../config/env';
-import type { UserRole } from '../types/domain';
+import type { Gender, UserRole } from '../types/domain';
 
 export interface AccessTokenPayload {
   sub: string;
   role: UserRole;
   matrimonyId: string;
+  gender?: Gender;
   iat?: number;
   exp?: number;
 }

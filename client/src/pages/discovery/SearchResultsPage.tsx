@@ -1,4 +1,14 @@
-import { Briefcase, GraduationCap, MapPin, ShieldCheck, UserRound } from 'lucide-react';
+import {
+  Bookmark,
+  Briefcase,
+  GraduationCap,
+  Heart,
+  IndianRupee,
+  MapPin,
+  ShieldCheck,
+  Sparkles,
+  UserRound,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
@@ -8,6 +18,7 @@ import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 
 export interface MemberSummaryItem {
   id: string;
+  userId?: string;
   matrimonyId: string;
   gender: 'MALE' | 'FEMALE';
   fullName: string;
@@ -16,6 +27,7 @@ export interface MemberSummaryItem {
   religion: string;
   caste: string;
   motherTongue: string;
+  nativeDistrict?: string;
   currentLocation: {
     city: string;
     state: string;
@@ -27,6 +39,11 @@ export interface MemberSummaryItem {
   photos: Array<{ url: string; isPrimary: boolean }>;
   isVerified: boolean;
   membershipTier: string;
+  horoscopeSummary?: {
+    rasi?: string;
+    nakshatra?: string;
+    dosham?: string;
+  };
 }
 
 interface SearchResultsPageProps {
@@ -35,7 +52,21 @@ interface SearchResultsPageProps {
   page: number;
   totalPages: number;
   viewMode?: 'grid' | 'list';
+  shortlistedIds?: Record<string, boolean>;
+  sentInterestIds?: Record<string, boolean>;
+  actionPendingId?: string | null;
+  onShortlist?: (item: MemberSummaryItem) => void;
+  onExpressInterest?: (item: MemberSummaryItem) => void;
   onPageChange: (page: number) => void;
+}
+
+function formatIncome(amount: number): string {
+  if (!amount || amount <= 0) return '';
+  if (amount >= 100000) {
+    const lpa = amount / 100000;
+    return `₹${Number.isInteger(lpa) ? lpa : lpa.toFixed(1)} LPA`;
+  }
+  return `₹${amount.toLocaleString('en-IN')}`;
 }
 
 export function SearchResultsPage({
@@ -44,6 +75,11 @@ export function SearchResultsPage({
   page,
   totalPages,
   viewMode = 'grid',
+  shortlistedIds = {},
+  sentInterestIds = {},
+  actionPendingId = null,
+  onShortlist,
+  onExpressInterest,
   onPageChange,
 }: SearchResultsPageProps) {
   const { t } = useTranslation();
@@ -99,33 +135,99 @@ export function SearchResultsPage({
 
               <div className="p-5 flex-1 flex flex-col justify-between space-y-3.5 text-sm">
                 <div className="space-y-1.5">
-                  <h3 className="font-serif font-bold text-lg text-[#25212A]">
-                    {p.fullName} • {p.age} {t('common.yrs')}
-                  </h3>
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="font-serif font-bold text-lg text-[#28232A] leading-snug">
+                      {p.fullName} • {p.age} {t('common.yrs')}
+                    </h3>
+                    {p.membershipTier && p.membershipTier !== 'FREE' && (
+                      <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#D6A84F]/15 border border-[#D6A84F]/35 text-[#8B2452] text-[10px] font-bold uppercase tracking-wider">
+                        {p.membershipTier}
+                      </span>
+                    )}
+                  </div>
                   <p className="text-xs text-[#8B2452] font-semibold">
-                    {p.heightCm} cm • {p.religion} / {p.caste}
+                    {p.heightCm} cm • {p.religion}
+                    {p.caste ? ` / ${p.caste}` : ''}
+                    {p.motherTongue ? ` • ${p.motherTongue}` : ''}
                   </p>
-                  <div className="flex items-center gap-2 text-xs text-[#77717D] pt-1">
+                  <div className="flex items-center gap-2 text-xs text-[#77717B] pt-1">
                     <GraduationCap className="w-3.5 h-3.5 text-[#8B2452] shrink-0" />
-                    <span className="truncate text-[#25212A]/85">{p.education}</span>
+                    <span className="truncate text-[#28232A]/85">{p.education}</span>
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-[#77717D]">
+                  <div className="flex items-center gap-2 text-xs text-[#77717B]">
                     <Briefcase className="w-3.5 h-3.5 text-[#8B2452] shrink-0" />
-                    <span className="truncate text-[#25212A]/85">{p.occupation}</span>
+                    <span className="truncate text-[#28232A]/85">{p.occupation}</span>
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-[#77717D]">
+                  {p.annualIncomeInr > 0 && (
+                    <div className="flex items-center gap-2 text-xs text-[#77717B]">
+                      <IndianRupee className="w-3.5 h-3.5 text-[#8B2452] shrink-0" />
+                      <span className="truncate text-[#28232A]/85 font-medium">
+                        {formatIncome(p.annualIncomeInr)}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2 text-xs text-[#77717B]">
                     <MapPin className="w-3.5 h-3.5 text-[#8B2452] shrink-0" />
-                    <span className="truncate text-[#25212A]/85">
-                      {p.currentLocation?.city}, {p.currentLocation?.state}
+                    <span className="truncate text-[#28232A]/85">
+                      {[p.currentLocation?.city, p.currentLocation?.state]
+                        .filter(Boolean)
+                        .join(', ')}
                     </span>
                   </div>
+                  {p.horoscopeSummary?.rasi && (
+                    <div className="flex items-center gap-2 text-xs text-[#77717B]">
+                      <Sparkles className="w-3.5 h-3.5 text-[#D6A84F] shrink-0" />
+                      <span className="truncate text-[#28232A]/85">
+                        {p.horoscopeSummary.rasi}
+                        {p.horoscopeSummary.nakshatra ? ` • ${p.horoscopeSummary.nakshatra}` : ''}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
-                <Link to={`/dashboard/profile/${p.id}`} className="block">
-                  <Button variant="outline" size="sm" className="w-full">
-                    {t('discovery.viewProfile')}
-                  </Button>
-                </Link>
+                <div className="space-y-2 pt-1">
+                  {(onShortlist || onExpressInterest) && (
+                    <div className="grid grid-cols-2 gap-2">
+                      {onShortlist && (
+                        <Button
+                          type="button"
+                          variant={shortlistedIds[p.userId ?? p.id] ? 'secondary' : 'outline'}
+                          size="sm"
+                          disabled={actionPendingId === (p.userId ?? p.id)}
+                          onClick={() => onShortlist(p)}
+                        >
+                          <Bookmark className="w-3.5 h-3.5" />
+                          <span>
+                            {shortlistedIds[p.userId ?? p.id] ? 'Shortlisted' : 'Shortlist'}
+                          </span>
+                        </Button>
+                      )}
+                      {onExpressInterest && (
+                        <Button
+                          type="button"
+                          variant={sentInterestIds[p.userId ?? p.id] ? 'outline' : 'primary'}
+                          size="sm"
+                          disabled={
+                            sentInterestIds[p.userId ?? p.id] ||
+                            actionPendingId === (p.userId ?? p.id)
+                          }
+                          onClick={() => onExpressInterest(p)}
+                        >
+                          <Heart className="w-3.5 h-3.5" />
+                          <span>
+                            {sentInterestIds[p.userId ?? p.id] ? 'Sent' : 'Interest'}
+                          </span>
+                        </Button>
+                      )}
+                    </div>
+                  )}
+
+                  <Link to={`/dashboard/profile/${p.id}`} className="block">
+                    <Button variant="outline" size="sm" className="w-full">
+                      {t('discovery.viewProfile')}
+                    </Button>
+                  </Link>
+                </div>
               </div>
             </article>
           );

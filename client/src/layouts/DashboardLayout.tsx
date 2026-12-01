@@ -10,6 +10,8 @@ import {
   Lock,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   Settings,
   SlidersHorizontal,
@@ -26,9 +28,24 @@ export function DashboardLayout() {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [desktopCollapsed, setDesktopCollapsed] = useState(false);
+
+  const overviewPath =
+    user?.gender === 'MALE'
+      ? '/dashboard/male'
+      : user?.gender === 'FEMALE'
+        ? '/dashboard/female'
+        : '/dashboard';
+
+  const portalLabel =
+    user?.gender === 'MALE'
+      ? t('auth.groom')
+      : user?.gender === 'FEMALE'
+        ? t('auth.bride')
+        : 'Member';
 
   const navItems = [
-    { to: '/dashboard', label: t('dash.nav.overview'), icon: LayoutDashboard, end: true },
+    { to: overviewPath, label: t('dash.nav.overview'), icon: LayoutDashboard, end: true },
     { to: '/dashboard/search', label: t('discovery.searchNav'), icon: Search },
     { to: '/dashboard/matches', label: t('discovery.matchesNav'), icon: Sparkles },
     { to: '/dashboard/profile', label: t('dash.nav.profile'), icon: User },
@@ -46,14 +63,14 @@ export function DashboardLayout() {
   ];
 
   const mobileBottomItems = [
-    { to: '/dashboard', label: t('dash.nav.overview'), icon: LayoutDashboard, end: true },
+    { to: overviewPath, label: t('dash.nav.overview'), icon: LayoutDashboard, end: true },
     { to: '/dashboard/search', label: t('discovery.searchNav'), icon: Search },
     { to: '/dashboard/matches', label: t('discovery.matchesNav'), icon: Sparkles },
     { to: '/dashboard/shortlists', label: t('dash.nav.shortlists'), icon: Bookmark },
     { to: '/dashboard/profile', label: t('dash.nav.profile'), icon: User },
   ];
 
-  const renderLinks = (onClickItem?: () => void) => (
+  const renderLinks = (onClickItem?: () => void, collapsed = false) => (
     <nav className="space-y-1" aria-label="Dashboard navigation">
       {navItems.map((item) => {
         const Icon = item.icon;
@@ -62,27 +79,31 @@ export function DashboardLayout() {
             key={item.to}
             to={item.to}
             end={item.end}
+            title={collapsed ? item.label : undefined}
             onClick={onClickItem}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+              `flex items-center ${collapsed ? 'justify-center px-2' : 'gap-3 px-3.5'} py-2.5 rounded-xl text-sm font-medium transition-all ${
                 isActive
-                  ? 'bg-gradient-to-r from-[#8B2452] to-[#A63366] text-white shadow-sm'
-                  : 'text-[#25212A]/80 hover:bg-white/75 hover:text-[#8B2452]'
+                  ? 'bg-gradient-to-r from-[#8B2452] to-[#A83C70] text-white shadow-sm'
+                  : 'text-[#28232A]/80 hover:bg-white/80 hover:text-[#8B2452]'
               }`
             }
           >
             <Icon className="w-4 h-4 shrink-0" />
-            <span>{item.label}</span>
+            {!collapsed && <span className="truncate">{item.label}</span>}
           </NavLink>
         );
       })}
       <button
         type="button"
+        title={collapsed ? t('dash.nav.logout') : undefined}
         onClick={() => void logout()}
-        className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-red-700 hover:bg-red-50/80 transition-colors cursor-pointer"
+        className={`w-full flex items-center ${
+          collapsed ? 'justify-center px-2' : 'gap-3 px-3.5'
+        } py-2.5 rounded-xl text-sm font-medium text-red-700 hover:bg-red-50/80 transition-colors cursor-pointer`}
       >
         <LogOut className="w-4 h-4 shrink-0" />
-        <span>{t('dash.nav.logout')}</span>
+        {!collapsed && <span>{t('dash.nav.logout')}</span>}
       </button>
     </nav>
   );
@@ -92,8 +113,10 @@ export function DashboardLayout() {
       {/* Mobile Dashboard Header */}
       <div className="lg:hidden flex items-center justify-between glass-panel rounded-2xl p-4 mb-5">
         <div>
-          <p className="text-xs font-semibold text-[#8B2452]">{user?.matrimonyId}</p>
-          <p className="text-sm font-serif font-bold text-[#25212A]">{user?.fullName}</p>
+          <p className="text-xs font-semibold text-[#8B2452]">
+            {user?.matrimonyId} • {portalLabel}
+          </p>
+          <p className="text-sm font-serif font-bold text-[#28232A]">{user?.fullName}</p>
         </div>
         <button
           type="button"
@@ -107,22 +130,58 @@ export function DashboardLayout() {
 
       {sidebarOpen && (
         <div className="lg:hidden glass-panel rounded-[24px] p-4 mb-6">
-          {renderLinks(() => setSidebarOpen(false))}
+          {renderLinks(() => setSidebarOpen(false), false)}
         </div>
       )}
 
       <div className="grid lg:grid-cols-12 gap-6 items-start">
-        <aside className="hidden lg:block lg:col-span-3 glass-panel rounded-[26px] p-4 sticky top-24 space-y-4">
-          <div className="p-4 rounded-2xl glass-brand text-white">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#F4D078]">
-              {user?.matrimonyId}
-            </p>
-            <p className="font-serif text-lg font-bold truncate mt-0.5">{user?.fullName}</p>
+        <aside
+          className={`hidden lg:block ${
+            desktopCollapsed ? 'lg:col-span-1' : 'lg:col-span-3'
+          } glass-panel rounded-[26px] p-3.5 sticky top-24 space-y-4 transition-all`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            {!desktopCollapsed && (
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8B2452] px-1">
+                {portalLabel}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setDesktopCollapsed((c) => !c)}
+              aria-label={desktopCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              className="ml-auto p-1.5 rounded-xl glass-subtle text-[#8B2452] hover:bg-white/90 cursor-pointer"
+            >
+              {desktopCollapsed ? (
+                <PanelLeftOpen className="w-4 h-4" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4" />
+              )}
+            </button>
           </div>
-          {renderLinks()}
+
+          {!desktopCollapsed && (
+            <div className="p-4 rounded-2xl glass-brand text-white space-y-1.5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#F4D078]">
+                {user?.matrimonyId}
+              </p>
+              <p className="font-serif text-lg font-bold truncate">{user?.fullName}</p>
+              <p className="text-[11px] text-white/80">
+                {user?.registrationCompleted
+                  ? 'Profile Active'
+                  : `Step ${user?.registrationStep ?? 1} of 8`}
+              </p>
+            </div>
+          )}
+
+          {renderLinks(undefined, desktopCollapsed)}
         </aside>
 
-        <section className="lg:col-span-9 min-w-0">
+        <section
+          className={`${
+            desktopCollapsed ? 'lg:col-span-11' : 'lg:col-span-9'
+          } min-w-0 transition-all`}
+        >
           <Outlet />
         </section>
       </div>

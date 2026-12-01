@@ -149,8 +149,34 @@ export async function searchPartnerProfiles(
     Profile.countDocuments(query),
   ]);
 
+  const profileUserIds = profiles.map((p) => p.userId);
+  const horoscopes =
+    profileUserIds.length > 0
+      ? await HoroscopeDetails.find({ userId: { $in: profileUserIds } }).lean()
+      : [];
+  const horoMap = new Map(horoscopes.map((h) => [String(h.userId), h]));
+
+  const items = profiles.map((profile) => {
+    const dto = toPublicProfileDTO(profile);
+    const horo = horoMap.get(String(profile.userId));
+    const canShowHoro =
+      horo && (horo.isPublic || profile.privacySettings?.showHoroscopeToAll);
+    return {
+      ...dto,
+      ...(canShowHoro
+        ? {
+            horoscopeSummary: {
+              ...(horo.rasi ? { rasi: horo.rasi } : {}),
+              ...(horo.nakshatra ? { nakshatra: horo.nakshatra } : {}),
+              ...(horo.dosham ? { dosham: horo.dosham } : {}),
+            },
+          }
+        : {}),
+    };
+  });
+
   return {
-    items: profiles.map(toPublicProfileDTO),
+    items,
     meta: {
       page,
       limit,

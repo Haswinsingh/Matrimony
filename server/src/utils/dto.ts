@@ -4,6 +4,7 @@ import type { IPrivateProfile } from '../models/PrivateProfile.model';
 
 export interface PublicProfileDTO {
   id: string;
+  userId: string;
   matrimonyId: string;
   gender: IProfile['gender'];
   fullName: string;
@@ -24,6 +25,11 @@ export interface PublicProfileDTO {
   isVerified: boolean;
   membershipTier: IProfile['membershipTier'];
   profileCompletion: number;
+  horoscopeSummary?: {
+    rasi?: string;
+    nakshatra?: string;
+    dosham?: string;
+  };
 }
 
 export interface SafeUserDTO {
@@ -79,6 +85,7 @@ export function toPublicProfileDTO(profile: IProfile): PublicProfileDTO {
 
   return {
     id: String(profile._id),
+    userId: String(profile.userId),
     matrimonyId: profile.matrimonyId,
     gender: profile.gender,
     fullName: profile.fullName,

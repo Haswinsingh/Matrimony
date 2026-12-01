@@ -287,4 +287,95 @@ describe('Phase 3: Authentication, Authorization & Security', () => {
     expect(adminPing.status).toBe(200);
     expect(adminPing.body.data.role).toBe('SUPER_ADMIN');
   });
+
+  it('enforces gender-specific login portals and dashboard isolation', async () => {
+    const maleReg = await request(app).post('/api/v1/auth/register').send({
+      fullName: 'Karthik Rajan',
+      email: 'karthik.portal@example.com',
+      mobile: '+919876540001',
+      password: 'StrongPassword@2026',
+      gender: 'MALE',
+    });
+    expect(maleReg.status).toBe(201);
+
+    const femaleReg = await request(app).post('/api/v1/auth/register').send({
+      fullName: 'Divya Bharathi',
+      email: 'divya.portal@example.com',
+      mobile: '+919876540002',
+      password: 'StrongPassword@2026',
+      gender: 'FEMALE',
+    });
+    expect(femaleReg.status).toBe(201);
+
+    // Wrong portal: Male logging into Female portal must fail with 403 and set no auth cookies
+    const maleInFemalePortal = await request(app)
+      .post('/api/v1/auth/login/female')
+      .send({ identifier: 'karthik.portal@example.com', password: 'StrongPassword@2026' });
+    expect(maleInFemalePortal.status).toBe(403);
+    expect(maleInFemalePortal.body.message).toMatch(/Groom \(Male\)/i);
+    expect(maleInFemalePortal.headers['set-cookie']).toBeUndefined();
+
+    // Wrong portal: Female logging into Male portal must fail with 403 and set no auth cookies
+    const femaleInMalePortal = await request(app)
+      .post('/api/v1/auth/login/male')
+      .send({ identifier: 'divya.portal@example.com', password: 'StrongPassword@2026' });
+    expect(femaleInMalePortal.status).toBe(403);
+    expect(femaleInMalePortal.body.message).toMatch(/Bride \(Female\)/i);
+    expect(femaleInMalePortal.headers['set-cookie']).toBeUndefined();
+
+    // Correct portal: Male -> /login/male
+    const maleLogin = await request(app)
+      .post('/api/v1/auth/login/male')
+      .send({ identifier: 'karthik.portal@example.com', password: 'StrongPassword@2026' });
+    expect(maleLogin.status).toBe(200);
+    expect(maleLogin.body.data.user.gender).toBe('MALE');
+    const maleToken = maleLogin.body.data.accessToken as string;
+
+    // Correct portal: Female -> /login/female
+    const femaleLogin = await request(app)
+      .post('/api/v1/auth/login/female')
+      .send({ identifier: 'divya.portal@example.com', password: 'StrongPassword@2026' });
+    expect(femaleLogin.status).toBe(200);
+    expect(femaleLogin.body.data.user.gender).toBe('FEMALE');
+    const femaleToken = femaleLogin.body.data.accessToken as string;
+
+    // Dashboard route authorization isolation
+    const maleOwnDash = await request(app)
+      .get('/api/v1/dashboard/male')
+      .set('Authorization', `Bearer ${maleToken}`);
+    expect(maleOwnDash.status).toBe(200);
+    expect(maleOwnDash.body.data.portalGender).toBe('MALE');
+
+    const maleCrossDash = await request(app)
+      .get('/api/v1/dashboard/female')
+      .set('Authorization', `Bearer ${maleToken}`);
+    expect(maleCrossDash.status).toBe(403);
+
+    const femaleOwnDash = await request(app)
+      .get('/api/v1/dashboard/female')
+      .set('Authorization', `Bearer ${femaleToken}`);
+    expect(femaleOwnDash.status).toBe(200);
+    expect(femaleOwnDash.body.data.portalGender).toBe('FEMALE');
+
+    const femaleCrossDash = await request(app)
+      .get('/api/v1/dashboard/male')
+      .set('Authorization', `Bearer ${femaleToken}`);
+    expect(femaleCrossDash.status).toBe(403);
+
+    // Refresh token rotation preserves user gender claim & authorization
+    const maleCookies = maleLogin.headers['set-cookie'] as unknown as string[];
+    const maleRefresh = extractCookieValue(maleCookies, 'tm_refresh_token');
+    const maleCsrf = extractCookieValue(maleCookies, 'tm_csrf_token');
+    const rotated = await request(app)
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', [`tm_refresh_token=${maleRefresh}`, `tm_csrf_token=${maleCsrf}`])
+      .set('X-CSRF-Token', maleCsrf);
+    expect(rotated.status).toBe(200);
+    expect(rotated.body.data.user.gender).toBe('MALE');
+
+    const rotatedCrossDash = await request(app)
+      .get('/api/v1/dashboard/female')
+      .set('Authorization', `Bearer ${rotated.body.data.accessToken as string}`);
+    expect(rotatedCrossDash.status).toBe(403);
+  });
 });

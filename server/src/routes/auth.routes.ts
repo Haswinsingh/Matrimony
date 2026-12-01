@@ -3,6 +3,8 @@ import {
   changePasswordController,
   forgotPasswordController,
   loginController,
+  loginFemaleController,
+  loginMaleController,
   logoutAllController,
   logoutController,
   meController,
@@ -30,6 +32,8 @@ const router = Router();
 
 router.post('/register', registerLimiter, validateBody(registerSchema), registerController);
 router.post('/login', loginLimiter, validateBody(loginSchema), loginController);
+router.post('/login/male', loginLimiter, validateBody(loginSchema), loginMaleController);
+router.post('/login/female', loginLimiter, validateBody(loginSchema), loginFemaleController);
 router.post('/refresh', verifyCsrf, refreshController);
 router.post('/logout', verifyCsrf, logoutController);
 router.post('/logout-all', authenticate, verifyCsrf, logoutAllController);

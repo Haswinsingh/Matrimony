@@ -92,6 +92,7 @@ export async function registerUser(input: {
     sub: String(user._id),
     role: user.role,
     matrimonyId: user.matrimonyId,
+    gender: user.gender,
   });
 
   return {
@@ -104,6 +105,7 @@ export async function registerUser(input: {
 export async function loginUser(input: {
   identifier: string;
   password: string;
+  portalGender?: 'MALE' | 'FEMALE';
 }): Promise<AuthSessionResult> {
   const normalized = input.identifier.trim();
   const query = normalized.includes('@')
@@ -141,6 +143,16 @@ export async function loginUser(input: {
     throw new AppError('Invalid credentials', 401);
   }
 
+  // Enforce portal-specific gender validation strictly from the DB user record
+  // Checked only after password verification to prevent unauthenticated gender enumeration
+  if (input.portalGender && user.gender !== input.portalGender) {
+    const mismatchMsg =
+      user.gender === 'MALE'
+        ? 'This account is registered as a Groom (Male) member. Please sign in through the Male Login portal.'
+        : 'This account is registered as a Bride (Female) member. Please sign in through the Female Login portal.';
+    throw new AppError(mismatchMsg, 403);
+  }
+
   // Reset failed attempts & issue new refresh token family
   user.failedLoginAttempts = 0;
   user.lockUntil = undefined;
@@ -156,6 +168,7 @@ export async function loginUser(input: {
     sub: String(user._id),
     role: user.role,
     matrimonyId: user.matrimonyId,
+    gender: user.gender,
   });
 
   return {
@@ -237,6 +250,7 @@ export async function refreshUserSession(rawRefreshToken: string): Promise<AuthS
       sub: String(updatedUser._id),
       role: updatedUser.role,
       matrimonyId: updatedUser.matrimonyId,
+      gender: updatedUser.gender,
     });
     return {
       user: toSafeUserDTO(updatedUser),

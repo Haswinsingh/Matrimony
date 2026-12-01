@@ -2,12 +2,18 @@ import { Types } from 'mongoose';
 import { AppError } from '../middleware/errorHandler';
 import {
   AdminLog,
+  Block,
   HoroscopeDetails,
   IProfile,
+  Interest,
+  Notification,
   PartnerPreferences,
   Profile,
+  Shortlist,
   User,
 } from '../models';
+import { toPublicProfileDTO } from '../utils/dto';
+import { getRecommendedMatches } from './search.service';
 import { calculateAgeFromDob, getRegistrationStatus } from './registration.service';
 
 export interface MyProfileDTO {
@@ -372,4 +378,86 @@ export async function requestAccountDeactivation(
     targetId: String(user._id),
     details: { matrimonyId: user.matrimonyId },
   });
+}
+
+export async function getMemberDashboardSummary(
+  userId: string,
+  expectedPortalGender?: 'MALE' | 'FEMALE',
+) {
+  const user = await User.findById(userId);
+  if (!user || user.isDeleted || user.isSuspended || !user.isActive) {
+    throw new AppError('Account not found or inactive', 404);
+  }
+
+  // Enforce portal gender strictly from the DB user record
+  if (expectedPortalGender && user.gender !== expectedPortalGender) {
+    throw new AppError(
+      `Access restricted: your account (${user.gender}) cannot access the ${expectedPortalGender} member dashboard.`,
+      403,
+    );
+  }
+
+  const profile = await getMyProfile(userId);
+  const viewerObjId = new Types.ObjectId(userId);
+  const oppositeGender = user.gender === 'MALE' ? 'FEMALE' : 'MALE';
+
+  const blocks = await Block.find({
+    $or: [{ blockerId: viewerObjId }, { blockedUserId: viewerObjId }],
+  }).lean();
+
+  const excludedIds = new Set<string>([userId]);
+  for (const b of blocks) {
+    excludedIds.add(String(b.blockerId));
+    excludedIds.add(String(b.blockedUserId));
+  }
+  const excludedObjIds = Array.from(excludedIds).map((id) => new Types.ObjectId(id));
+
+  const [
+    interestsReceivedCount,
+    interestsSentCount,
+    acceptedInterestsCount,
+    shortlistsCount,
+    unreadNotificationsCount,
+    matchesResult,
+    recentlyJoinedDocs,
+  ] = await Promise.all([
+    Interest.countDocuments({ receiverId: viewerObjId, status: 'PENDING' }),
+    Interest.countDocuments({ senderId: viewerObjId }),
+    Interest.countDocuments({
+      $or: [{ senderId: viewerObjId }, { receiverId: viewerObjId }],
+      status: 'ACCEPTED',
+    }),
+    Shortlist.countDocuments({ userId: viewerObjId }),
+    Notification.countDocuments({ userId: viewerObjId, isRead: false }),
+    getRecommendedMatches(userId, 1, 4),
+    Profile.find({
+      userId: { $nin: excludedObjIds },
+      gender: oppositeGender,
+      approvalStatus: 'APPROVED',
+      isDeleted: false,
+      'privacySettings.profileVisibility': { $ne: 'HIDDEN' },
+      'privacySettings.discoverableInSearch': { $ne: false },
+    })
+      .sort({ createdAt: -1 })
+      .limit(4),
+  ]);
+
+  return {
+    portalGender: user.gender,
+    profile,
+    verification: {
+      isEmailVerified: user.isEmailVerified,
+      isMobileVerified: user.isMobileVerified,
+      isAdminVerified: profile.isVerified,
+    },
+    stats: {
+      interestsReceivedCount,
+      interestsSentCount,
+      acceptedInterestsCount,
+      shortlistsCount,
+      unreadNotificationsCount,
+    },
+    recommendedMatches: matchesResult.items,
+    recentlyJoinedProfiles: recentlyJoinedDocs.map(toPublicProfileDTO),
+  };
 }

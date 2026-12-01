@@ -14,6 +14,5 @@ router.use(authenticate);
 router.get('/me', getMyProfileController);
 router.patch('/me', validateBody(updateMyProfileSchema), updateMyProfileController);
 router.get('/:id', getProfileByIdController);
-router.get('/:id', getProfileByIdController);
 
 export default router;

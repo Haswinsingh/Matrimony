@@ -26,7 +26,7 @@ type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
 
 export function AccountSettingsPage() {
   const { t } = useTranslation();
-  const { logout, logoutAll } = useAuth();
+  const { user, logout, logoutAll } = useAuth();
   const [activeSessionCount, setActiveSessionCount] = useState<number>(1);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [confirmLogoutAll, setConfirmLogoutAll] = useState(false);
@@ -96,9 +96,16 @@ export function AccountSettingsPage() {
       </div>
 
       <div className="glass-panel rounded-[26px] p-6 sm:p-8 space-y-4">
-        <h2 className="text-lg font-serif font-bold text-[#8B2452]">
-          {t('dash.settings.sessionsTitle')}
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-serif font-bold text-[#8B2452]">
+            {t('dash.settings.sessionsTitle')}
+          </h2>
+          {user && (
+            <span className="inline-flex items-center px-3 py-1 rounded-full glass-subtle text-xs font-semibold text-[#8B2452]">
+              {user.matrimonyId} • {user.gender === 'MALE' ? 'Male Portal' : 'Female Portal'}
+            </span>
+          )}
+        </div>
         <p className="text-sm text-[#77717D]">
           {t('dash.settings.activeSessions', { count: activeSessionCount })}
         </p>

@@ -1,3 +1,4 @@
+import { AxiosError } from 'axios';
 import { LayoutGrid, List, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +8,7 @@ import { ErrorState } from '../../components/ui/ErrorState';
 import { GlassBadge, GlassFilterPanel } from '../../components/ui/Glass';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
+import { Toast, type ToastMessage } from '../../components/ui/Toast';
 import { api } from '../../services/api';
 import { TAMIL_NAKSHATRAS, TAMIL_RASIS } from '../../validations/registration';
 import { SearchResultsPage, type MemberSummaryItem } from './SearchResultsPage';
@@ -45,8 +47,16 @@ export function AdvancedSearchPage() {
       gender: searchParams.get('gender') ?? '',
       ageMin: searchParams.get('ageMin') ?? '',
       ageMax: searchParams.get('ageMax') ?? '',
-      city: searchParams.get('city') ?? '',
+      maritalStatus: searchParams.get('maritalStatus') ?? '',
       religion: searchParams.get('religion') ?? '',
+      caste: searchParams.get('caste') ?? '',
+      motherTongue: searchParams.get('motherTongue') ?? '',
+      education: searchParams.get('education') ?? '',
+      minIncome: searchParams.get('minIncome') ?? '',
+      country: searchParams.get('country') ?? '',
+      state: searchParams.get('state') ?? '',
+      district: searchParams.get('district') ?? '',
+      city: searchParams.get('city') ?? '',
     }),
     [searchParams],
   );
@@ -57,8 +67,13 @@ export function AdvancedSearchPage() {
   const [items, setItems] = useState<MemberSummaryItem[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalResults, setTotalResults] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [shortlistedIds, setShortlistedIds] = useState<Record<string, boolean>>({});
+  const [sentInterestIds, setSentInterestIds] = useState<Record<string, boolean>>({});
+  const [actionPendingId, setActionPendingId] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
 
   const runSearch = async (targetPage = 1, activeFilters = filters) => {
     setLoading(true);
@@ -69,13 +84,63 @@ export function AdvancedSearchPage() {
         if (val !== '') params[key] = val;
       });
       const res = await api.get('/search', { params });
-      setItems(res.data.data ?? []);
+      const list = (res.data.data ?? []) as MemberSummaryItem[];
+      setItems(list);
       setPage(res.data.meta?.page ?? targetPage);
       setTotalPages(res.data.meta?.totalPages ?? 1);
+      setTotalResults(res.data.meta?.total ?? list.length);
     } catch {
       setError(true);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleShortlist = async (item: MemberSummaryItem) => {
+    const targetUserId = item.userId ?? item.id;
+    setActionPendingId(targetUserId);
+    try {
+      if (shortlistedIds[targetUserId]) {
+        await api.delete(`/shortlists/${targetUserId}`);
+        setShortlistedIds((prev) => ({ ...prev, [targetUserId]: false }));
+        setToast({ type: 'success', text: `Removed ${item.fullName} from your shortlist` });
+      } else {
+        await api.post('/shortlists', { targetUserId });
+        setShortlistedIds((prev) => ({ ...prev, [targetUserId]: true }));
+        setToast({ type: 'success', text: `Added ${item.fullName} to your shortlist` });
+      }
+    } catch (err) {
+      const axiosErr = err as AxiosError<{ message?: string }>;
+      if (axiosErr.response?.status === 409) {
+        setShortlistedIds((prev) => ({ ...prev, [targetUserId]: true }));
+      }
+      setToast({
+        type: 'error',
+        text: axiosErr.response?.data?.message ?? t('common.errorDescription'),
+      });
+    } finally {
+      setActionPendingId(null);
+    }
+  };
+
+  const handleExpressInterest = async (item: MemberSummaryItem) => {
+    const receiverId = item.userId ?? item.id;
+    setActionPendingId(receiverId);
+    try {
+      await api.post('/interests', { receiverId });
+      setSentInterestIds((prev) => ({ ...prev, [receiverId]: true }));
+      setToast({ type: 'success', text: `Interest sent to ${item.fullName}` });
+    } catch (err) {
+      const axiosErr = err as AxiosError<{ message?: string }>;
+      if (axiosErr.response?.status === 409) {
+        setSentInterestIds((prev) => ({ ...prev, [receiverId]: true }));
+      }
+      setToast({
+        type: 'error',
+        text: axiosErr.response?.data?.message ?? t('common.errorDescription'),
+      });
+    } finally {
+      setActionPendingId(null);
     }
   };
 
@@ -196,6 +261,18 @@ export function AdvancedSearchPage() {
                 value={filters.ageMax}
                 onChange={(e) => setFilters({ ...filters, ageMax: e.target.value })}
               />
+              <Input
+                label="Min Height (cm)"
+                type="number"
+                value={filters.heightMin}
+                onChange={(e) => setFilters({ ...filters, heightMin: e.target.value })}
+              />
+              <Input
+                label="Max Height (cm)"
+                type="number"
+                value={filters.heightMax}
+                onChange={(e) => setFilters({ ...filters, heightMax: e.target.value })}
+              />
               <Select
                 label={t('reg.maritalStatus')}
                 value={filters.maritalStatus}
@@ -205,6 +282,7 @@ export function AdvancedSearchPage() {
                   { value: 'NEVER_MARRIED', label: t('reg.neverMarried') },
                   { value: 'DIVORCED', label: t('reg.divorced') },
                   { value: 'WIDOWED', label: t('reg.widowed') },
+                  { value: 'AWAITING_DIVORCE', label: 'Awaiting Divorce' },
                 ]}
               />
               <Input
@@ -239,9 +317,19 @@ export function AdvancedSearchPage() {
                 onChange={(e) => setFilters({ ...filters, minIncome: e.target.value })}
               />
               <Input
+                label="Country"
+                value={filters.country}
+                onChange={(e) => setFilters({ ...filters, country: e.target.value })}
+              />
+              <Input
                 label={t('reg.state')}
                 value={filters.state}
                 onChange={(e) => setFilters({ ...filters, state: e.target.value })}
+              />
+              <Input
+                label="Native District"
+                value={filters.district}
+                onChange={(e) => setFilters({ ...filters, district: e.target.value })}
               />
               <Input
                 label={t('reg.city')}
@@ -303,6 +391,19 @@ export function AdvancedSearchPage() {
         )}
       </GlassFilterPanel>
 
+      {!loading && !error && (
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[#77717B]">
+          <span>
+            Showing <strong className="text-[#28232A]">{items.length}</strong> of{' '}
+            <strong className="text-[#8B2452]">{totalResults}</strong> matching{' '}
+            {totalResults === 1 ? 'profile' : 'profiles'}
+          </span>
+          <span>
+            Page <strong className="text-[#28232A]">{page}</strong> of {totalPages}
+          </span>
+        </div>
+      )}
+
       {error ? (
         <ErrorState onRetry={() => void runSearch(page, filters)} />
       ) : (
@@ -312,9 +413,16 @@ export function AdvancedSearchPage() {
           page={page}
           totalPages={totalPages}
           viewMode={viewMode}
+          shortlistedIds={shortlistedIds}
+          sentInterestIds={sentInterestIds}
+          actionPendingId={actionPendingId}
+          onShortlist={handleShortlist}
+          onExpressInterest={handleExpressInterest}
           onPageChange={(nextPage) => void runSearch(nextPage, filters)}
         />
       )}
+
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 }

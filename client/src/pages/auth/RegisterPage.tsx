@@ -130,6 +130,11 @@ export function RegisterPage() {
                     </button>
                   ))}
                 </div>
+                <p className="mt-1.5 text-xs text-[#77717B]">
+                  {selectedGender === 'MALE'
+                    ? 'Creates a Groom account for the Male Member Portal.'
+                    : 'Creates a Bride account for the Female Member Portal.'}
+                </p>
               </div>
 
               <Input
@@ -180,6 +185,14 @@ export function RegisterPage() {
               {t('auth.haveAccount')}{' '}
               <Link to="/login" className="text-[#8B2452] font-semibold hover:underline">
                 {t('auth.signIn')}
+              </Link>
+              {' · '}
+              <Link to="/login/female" className="text-[#8B2452] font-medium hover:underline">
+                Female Portal
+              </Link>
+              {' · '}
+              <Link to="/login/male" className="text-[#8B2452] font-medium hover:underline">
+                Male Portal
               </Link>
             </p>
           </GlassPanel>

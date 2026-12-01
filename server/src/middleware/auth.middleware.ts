@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { User } from '../models';
 import { CSRF_COOKIE_NAME, verifyAccessToken } from '../services/token.service';
-import type { UserRole } from '../types/domain';
+import type { Gender, UserRole } from '../types/domain';
 import { AppError } from './errorHandler';
 
 export interface AuthenticatedRequest extends Request {
@@ -9,6 +9,7 @@ export interface AuthenticatedRequest extends Request {
     id: string;
     role: UserRole;
     matrimonyId: string;
+    gender: Gender;
   };
 }
 
@@ -47,6 +48,7 @@ export async function authenticate(
       id: String(user._id),
       role: user.role,
       matrimonyId: user.matrimonyId,
+      gender: user.gender,
     };
 
     next();
@@ -68,6 +70,27 @@ export function requireRoles(...allowedRoles: UserRole[]) {
 
     if (!allowedRoles.includes(req.user.role)) {
       next(new AppError('Forbidden: insufficient permissions', 403));
+      return;
+    }
+
+    next();
+  };
+}
+
+export function requireGender(...allowedGenders: Gender[]) {
+  return (req: AuthenticatedRequest, _res: Response, next: NextFunction): void => {
+    if (!req.user) {
+      next(new AppError('Authentication required', 401));
+      return;
+    }
+
+    if (!allowedGenders.includes(req.user.gender)) {
+      next(
+        new AppError(
+          `Access restricted: this portal is only available for ${allowedGenders.join(' / ')} member accounts.`,
+          403,
+        ),
+      );
       return;
     }
 

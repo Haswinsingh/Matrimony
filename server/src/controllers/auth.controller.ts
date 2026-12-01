@@ -59,6 +59,50 @@ export async function loginController(
   }
 }
 
+export async function loginMaleController(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const result = await loginUser({
+      identifier: req.body.identifier,
+      password: req.body.password,
+      portalGender: 'MALE',
+    });
+    const csrfToken = setAuthCookies(res, result.refreshToken);
+    sendSuccess(res, 200, 'Male portal login successful', {
+      user: result.user,
+      accessToken: result.accessToken,
+      csrfToken,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function loginFemaleController(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const result = await loginUser({
+      identifier: req.body.identifier,
+      password: req.body.password,
+      portalGender: 'FEMALE',
+    });
+    const csrfToken = setAuthCookies(res, result.refreshToken);
+    sendSuccess(res, 200, 'Female portal login successful', {
+      user: result.user,
+      accessToken: result.accessToken,
+      csrfToken,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function refreshController(
   req: Request,
   res: Response,

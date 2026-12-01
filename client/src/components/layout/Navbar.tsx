@@ -14,9 +14,16 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
+  const memberDashboardPath =
+    user?.gender === 'MALE'
+      ? '/dashboard/male'
+      : user?.gender === 'FEMALE'
+        ? '/dashboard/female'
+        : '/dashboard';
 
   const navLinks = [
     { to: '/', label: t('nav.home') },
+    ...(isAuthenticated ? [{ to: '/dashboard/search', label: t('discovery.searchNav') }] : []),
     { to: '/about', label: t('nav.about') },
     { to: '/how-it-works', label: t('nav.howItWorks') },
     { to: '/plans', label: t('nav.plans') },
@@ -27,8 +34,8 @@ export function Navbar() {
     <header className="sticky top-0 z-40 px-3 sm:px-6 pt-3">
       <div className="max-w-7xl mx-auto glass-panel rounded-2xl px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
         <Link to="/" className="flex items-center gap-2.5 shrink-0 group">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#8B2452] to-[#C46A8B] flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
-            <ShieldCheck className="w-5 h-5 text-[#F7DF9C]" />
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#8B2452] to-[#A83C70] flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+            <ShieldCheck className="w-5 h-5 text-[#F4D078]" />
           </div>
           <span className="font-serif text-lg sm:text-xl font-bold tracking-tight text-[#8B2452]">
             {t('brand')}
@@ -42,10 +49,10 @@ export function Navbar() {
               to={link.to}
               end={link.to === '/'}
               className={({ isActive }) =>
-                `px-3.5 py-2 rounded-xl text-sm font-medium transition-all ${
+                `px-3 py-2 rounded-xl text-sm font-medium transition-all ${
                   isActive
                     ? 'bg-[#8B2452]/10 text-[#8B2452] font-semibold'
-                    : 'text-[#25212A]/80 hover:text-[#8B2452] hover:bg-white/60'
+                    : 'text-[#28232A]/80 hover:text-[#8B2452] hover:bg-white/60'
                 }`
               }
             >
@@ -54,7 +61,7 @@ export function Navbar() {
           ))}
         </nav>
 
-        <div className="hidden lg:flex items-center gap-2.5">
+        <div className="hidden lg:flex items-center gap-2">
           <LanguageSwitcher />
           <NotificationBell />
           {isAuthenticated ? (
@@ -83,7 +90,7 @@ export function Navbar() {
                   </Button>
                 </Link>
               )}
-              <Link to="/dashboard">
+              <Link to={memberDashboardPath}>
                 <Button variant="secondary" size="sm">
                   {t('nav.dashboard')} ({user?.matrimonyId})
                 </Button>

@@ -13,6 +13,7 @@ interface RegisterInput {
 interface LoginInput {
   identifier: string;
   password: string;
+  portalGender?: Gender;
 }
 
 interface AuthContextValue {
@@ -25,6 +26,21 @@ interface AuthContextValue {
   logoutAll: () => Promise<void>;
   refreshUser: () => Promise<void>;
   setUser: (user: AuthUser | null) => void;
+}
+
+const AUTH_SYNC_STORAGE_KEY = 'tm_auth_sync';
+
+function broadcastAuthEvent(event: 'LOGIN' | 'LOGOUT', userId?: string) {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(
+        AUTH_SYNC_STORAGE_KEY,
+        JSON.stringify({ event, userId: userId ?? null, ts: Date.now() }),
+      );
+    }
+  } catch {
+    // Ignore storage errors in restricted environments
+  }
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -60,22 +76,60 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
     void restoreSession();
+
+    const handleStorageSync = (e: StorageEvent) => {
+      if (e.key !== AUTH_SYNC_STORAGE_KEY || !e.newValue) return;
+      try {
+        const payload = JSON.parse(e.newValue) as { event?: string };
+        if (payload.event === 'LOGOUT') {
+          setAccessToken(null);
+          setUser(null);
+        } else if (payload.event === 'LOGIN') {
+          void restoreSession();
+        }
+      } catch {
+        // Ignore malformed storage payload
+      }
+    };
+
+    window.addEventListener('storage', handleStorageSync);
     return () => {
       mounted = false;
+      window.removeEventListener('storage', handleStorageSync);
     };
   }, []);
 
   const register = useCallback(async (input: RegisterInput) => {
+    setAccessToken(null);
+    setUser(null);
     const res = await api.post<{ data: AuthSessionResponse }>('/auth/register', input);
     setAccessToken(res.data.data.accessToken);
     setUser(res.data.data.user);
+    broadcastAuthEvent('LOGIN', res.data.data.user.id);
     return res.data.data.user;
   }, []);
 
   const login = useCallback(async (input: LoginInput) => {
-    const res = await api.post<{ data: AuthSessionResponse }>('/auth/login', input);
+    // Clear any prior cached client session state before portal sign-in
+    setAccessToken(null);
+    setUser(null);
+
+    const endpoint =
+      input.portalGender === 'MALE'
+        ? '/auth/login/male'
+        : input.portalGender === 'FEMALE'
+          ? '/auth/login/female'
+          : '/auth/login';
+
+    const res = await api.post<{ data: AuthSessionResponse }>(endpoint, {
+      identifier: input.identifier,
+      password: input.password,
+      ...(input.portalGender ? { portalGender: input.portalGender } : {}),
+    });
+
     setAccessToken(res.data.data.accessToken);
     setUser(res.data.data.user);
+    broadcastAuthEvent('LOGIN', res.data.data.user.id);
     return res.data.data.user;
   }, []);
 
@@ -85,6 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setAccessToken(null);
       setUser(null);
+      broadcastAuthEvent('LOGOUT');
     }
   }, []);
 
@@ -94,6 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setAccessToken(null);
       setUser(null);
+      broadcastAuthEvent('LOGOUT');
     }
   }, []);
 

@@ -3,36 +3,36 @@
 @theme {
   --color-brand: #8B2452;
   --color-brand-dark: #6D193F;
-  --color-brand-soft: #C46A8B;
-  --color-accent: #D9A441;
-  --color-accent-dark: #B88627;
-  --color-bg-primary: #F5F3F8;
-  --color-bg-secondary: #EEEAF4;
-  --color-ink: #25212A;
-  --color-ink-muted: #77717D;
+  --color-brand-soft: #A83C70;
+  --color-accent: #D6A84F;
+  --color-accent-dark: #B58831;
+  --color-bg-primary: #F7F3F5;
+  --color-bg-secondary: #EFE8EC;
+  --color-ink: #28232A;
+  --color-ink-muted: #77717B;
   --color-maroon: #8B2452;
   --color-maroon-dark: #6D193F;
-  --color-maroon-light: #C46A8B;
-  --color-ivory: #F5F3F8;
-  --color-gold: #D9A441;
-  --color-gold-dark: #B88627;
-  --color-charcoal: #25212A;
+  --color-maroon-light: #A83C70;
+  --color-ivory: #F7F3F5;
+  --color-gold: #D6A84F;
+  --color-gold-dark: #B58831;
+  --color-charcoal: #28232A;
 }
 
 :root {
-  --tm-bg-primary: #F5F3F8;
-  --tm-bg-secondary: #EEEAF4;
+  --tm-bg-primary: #F7F3F5;
+  --tm-bg-secondary: #EFE8EC;
   --tm-brand-primary: #8B2452;
-  --tm-brand-secondary: #C46A8B;
-  --tm-brand-accent: #D9A441;
-  --tm-text-primary: #25212A;
-  --tm-text-secondary: #77717D;
-  --tm-glass-surface: rgba(255, 255, 255, 0.58);
-  --tm-glass-surface-strong: rgba(255, 255, 255, 0.78);
-  --tm-glass-border: rgba(255, 255, 255, 0.72);
-  --tm-glass-dark: rgba(35, 25, 40, 0.72);
-  --tm-glass-shadow: 0 8px 32px rgba(45, 25, 50, 0.08);
-  --tm-glass-shadow-hover: 0 16px 40px rgba(139, 36, 82, 0.12);
+  --tm-brand-secondary: #A83C70;
+  --tm-brand-accent: #D6A84F;
+  --tm-text-primary: #28232A;
+  --tm-text-secondary: #77717B;
+  --tm-glass-surface: rgba(255, 255, 255, 0.72);
+  --tm-glass-surface-strong: rgba(255, 255, 255, 0.84);
+  --tm-glass-border: rgba(255, 255, 255, 0.82);
+  --tm-glass-dark: rgba(40, 25, 36, 0.78);
+  --tm-glass-shadow: 0 10px 34px rgba(45, 25, 42, 0.08);
+  --tm-glass-shadow-hover: 0 18px 42px rgba(139, 36, 82, 0.14);
 }
 
 html {
@@ -53,12 +53,12 @@ body {
 
 /* Ambient gradient mesh canvas */
 .tm-ambient-canvas {
-  background-color: #F5F3F8;
+  background-color: #F7F3F5;
   background-image:
-    radial-gradient(at 8% 12%, rgba(196, 106, 139, 0.16) 0px, transparent 48%),
-    radial-gradient(at 88% 8%, rgba(217, 164, 65, 0.14) 0px, transparent 44%),
-    radial-gradient(at 82% 82%, rgba(139, 36, 82, 0.1) 0px, transparent 52%),
-    radial-gradient(at 15% 88%, rgba(238, 234, 244, 0.9) 0px, transparent 55%);
+    radial-gradient(at 8% 10%, rgba(168, 60, 112, 0.14) 0px, transparent 48%),
+    radial-gradient(at 88% 8%, rgba(214, 168, 79, 0.15) 0px, transparent 44%),
+    radial-gradient(at 82% 84%, rgba(139, 36, 82, 0.1) 0px, transparent 52%),
+    radial-gradient(at 15% 88%, rgba(239, 232, 236, 0.92) 0px, transparent 55%);
 }
 
 /* Primary frosted glass card / panel */

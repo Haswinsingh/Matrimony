@@ -9,6 +9,7 @@ import { notFoundHandler } from './middleware/notFound';
 import healthRoutes from './routes/health.routes';
 import authRoutes from './routes/auth.routes';
 import adminRoutes from './routes/admin.routes';
+import dashboardRoutes from './routes/dashboard.routes';
 import registrationRoutes from './routes/registration.routes';
 import profilesRoutes from './routes/profiles.routes';
 import preferencesRoutes from './routes/preferences.routes';
@@ -83,6 +84,7 @@ export function createApp(): Express {
   app.use(`${apiPrefix}/health`, healthRoutes);
   app.use(`${apiPrefix}/auth`, authRoutes);
   app.use(`${apiPrefix}/admin`, adminRoutes);
+  app.use(`${apiPrefix}/dashboard`, dashboardRoutes);
   app.use(`${apiPrefix}/registration`, registrationRoutes);
   app.use(`${apiPrefix}/profiles`, profilesRoutes);
   app.use(`${apiPrefix}/preferences`, preferencesRoutes);

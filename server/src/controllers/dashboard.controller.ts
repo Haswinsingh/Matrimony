@@ -2,6 +2,7 @@ import { NextFunction, Response } from 'express';
 import { AuthenticatedRequest } from '../middleware/auth.middleware';
 import { AppError } from '../middleware/errorHandler';
 import {
+  getMemberDashboardSummary,
   getMyHoroscope,
   getMyPreferences,
   getMyProfile,
@@ -122,6 +123,48 @@ export async function updateUserSettingsController(
     if (!req.user) throw new AppError('Authentication required', 401);
     const settings = await updateUserSettings(req.user.id, req.body);
     sendSuccess(res, 200, 'Privacy settings updated', settings);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getDashboardSummaryController(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    if (!req.user) throw new AppError('Authentication required', 401);
+    const data = await getMemberDashboardSummary(req.user.id);
+    sendSuccess(res, 200, 'Dashboard summary fetched', data);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getMaleDashboardController(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    if (!req.user) throw new AppError('Authentication required', 401);
+    const data = await getMemberDashboardSummary(req.user.id, 'MALE');
+    sendSuccess(res, 200, 'Male dashboard summary fetched', data);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getFemaleDashboardController(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    if (!req.user) throw new AppError('Authentication required', 401);
+    const data = await getMemberDashboardSummary(req.user.id, 'FEMALE');
+    sendSuccess(res, 200, 'Female dashboard summary fetched', data);
   } catch (error) {
     next(error);
   }

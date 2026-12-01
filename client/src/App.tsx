@@ -1,5 +1,5 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { AdminLayout } from './layouts/AdminLayout';
 import { DashboardLayout } from './layouts/DashboardLayout';
 import { MainLayout } from './layouts/MainLayout';
@@ -52,8 +52,11 @@ import { TermsPage } from './pages/public/TermsPage';
 import { GuestRoute, ProtectedRoute } from './routes/ProtectedRoute';
 
 function DashboardRoutes() {
+  const { user } = useAuth();
+  const sessionKey = user?.id ?? 'guest';
+
   return (
-    <Routes>
+    <Routes key={sessionKey}>
       <Route element={<MainLayout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/about" element={<AboutPage />} />
@@ -66,6 +69,14 @@ function DashboardRoutes() {
 
         <Route element={<GuestRoute />}>
           <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/login/male"
+            element={<LoginPage defaultPortal="MALE" lockedPortal />}
+          />
+          <Route
+            path="/login/female"
+            element={<LoginPage defaultPortal="FEMALE" lockedPortal />}
+          />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -77,6 +88,18 @@ function DashboardRoutes() {
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/payment/success" element={<PaymentSuccessPage />} />
           <Route path="/payment/failure" element={<PaymentFailurePage />} />
+
+          {/* Gender-enforced member portals */}
+          <Route element={<ProtectedRoute allowedGenders={['MALE']} />}>
+            <Route path="/dashboard/male" element={<DashboardLayout />}>
+              <Route index element={<OverviewPage portalGender="MALE" />} />
+            </Route>
+          </Route>
+          <Route element={<ProtectedRoute allowedGenders={['FEMALE']} />}>
+            <Route path="/dashboard/female" element={<DashboardLayout />}>
+              <Route index element={<OverviewPage portalGender="FEMALE" />} />
+            </Route>
+          </Route>
 
           <Route path="/dashboard" element={<DashboardLayout />}>
             <Route index element={<OverviewPage />} />
