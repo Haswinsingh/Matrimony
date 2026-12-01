@@ -5,7 +5,24 @@ const DEFAULT_API_ORIGIN = import.meta.env.PROD
   : 'http://localhost:5000';
 
 export function resolveApiBaseUrl(rawUrl?: string): string {
-  const base = (rawUrl ?? DEFAULT_API_ORIGIN).trim().replace(/\/+$/, '');
+  const candidate = rawUrl?.trim();
+  const isHostedBrowser =
+    typeof window !== 'undefined' &&
+    Boolean(window.location?.hostname) &&
+    window.location.hostname !== 'localhost' &&
+    window.location.hostname !== '127.0.0.1';
+
+  const pointsToLocalhost =
+    Boolean(candidate) && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(candidate!);
+
+  const safeOrigin =
+    candidate && candidate.length > 0 && !(isHostedBrowser && pointsToLocalhost)
+      ? candidate
+      : isHostedBrowser
+        ? 'https://matrimony-bxzo.vercel.app'
+        : DEFAULT_API_ORIGIN;
+
+  const base = safeOrigin.replace(/\/+$/, '');
   if (base.endsWith('/api/v1')) {
     return base;
   }

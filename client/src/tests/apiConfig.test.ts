@@ -18,4 +18,9 @@ describe('API Base URL resolution', () => {
     expect(resolveApiBaseUrl('http://localhost:5000')).toBe('http://localhost:5000/api/v1');
     expect(resolveApiBaseUrl('http://localhost:5000/api/v1')).toBe('http://localhost:5000/api/v1');
   });
+
+  it('falls back cleanly when rawUrl is empty or whitespace', () => {
+    expect(resolveApiBaseUrl('')).toMatch(/\/api\/v1$/);
+    expect(resolveApiBaseUrl('   ')).toMatch(/\/api\/v1$/);
+  });
 });
